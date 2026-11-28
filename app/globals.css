@@ -45,7 +45,9 @@ body::after {
    daje całe piksele ekranu na piksel siatki, więc przy zoomie 1 font jest ostry: 16 px = 2 px, 24 px = 3 px, 32 px = 4 px.
    Wysokość linii 1,5 daje całe piksele przy każdym z tych rozmiarów, więc wiersze nie lądują między pikselami.
    Odstępy liczone w pikselach siatki (1/8 em): spacja ma w foncie tylko 2, więc dostaje jeszcze 2, żeby słowa
-   były rozdzielone jak na automacie, a napisy-szyldy (tytuł, nagłówki) mają 1 piksel więcej między literami. */
+   były rozdzielone jak na automacie, a napisy-szyldy (tytuł, nagłówki) mają 1 piksel więcej między literami.
+   Szerokości znaków i kerning w foncie to całe piksele siatki, więc z tymi odstępami każde kolejne słowo napisu
+   zaczyna się na jego siatce. */
 
 .ekran {
   font-family: var(--font-pixel), monospace;
@@ -55,9 +57,16 @@ body::after {
   padding: 40px 16px 32px;
   text-align: center;
   line-height: 1.5;
-  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
   font-smooth: never;
+}
+
+/* Odstęp między słowami na każdym elemencie osobno: wartość w em dziedziczy się jako gotowe piksele, więc ustawiona
+   raz na całym ekranie dałaby przy 24 px i 64 px ułamek piksela siatki. Przycisk dostaje ją też (styl przeglądarki
+   zeruje mu odstępy). */
+.ekran *,
+.rekord * {
+  word-spacing: 0.25em;
 }
 
 .swieci {
@@ -218,8 +227,6 @@ body::after {
   font-family: inherit;
   font-size: 16px;
   line-height: 1.5;
-  /* Przycisk nie dziedziczy odstępów (styl przeglądarki), a ma wyglądać jak reszta ekranu */
-  word-spacing: inherit;
   color: var(--muted);
   background: none;
   border: 2px solid currentColor;
@@ -256,7 +263,6 @@ body::after {
   background: var(--background);
   font-family: var(--font-pixel), monospace;
   line-height: 1.5;
-  word-spacing: 0.25em;
   text-align: center;
   -webkit-font-smoothing: none;
   cursor: pointer;
@@ -503,12 +509,14 @@ body::after {
   line-height: 1.7;
 }
 
-/* Pixelowe napisy jak na ekranie rankingu: rozmiary z wielokrotności 8 px, bez wygładzania krawędzi */
+/* Pixelowe napisy jak na ekranie rankingu: rozmiary z wielokrotności 8 px, odstęp między słowami 2 piksele siatki
+   więcej, bez wygładzania krawędzi */
 .dokumentacja h1,
 .dokumentacja .sekcja,
 .dokumentacja .powrot {
   font-family: var(--font-pixel), monospace;
   font-weight: normal;
+  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
 }
 
