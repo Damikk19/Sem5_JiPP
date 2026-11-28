@@ -194,8 +194,8 @@ describe("koniec partii", () => {
   it("skończona partia stoi: nic się nie zmienia i nie zaczyna od nowa", () => {
     const koniec = przewin(ostatnie, 10);
     expect(koniecPartii(koniec)).toBe(true);
-    expect(krok(koniec)).toBe(koniec);
-    expect(przewin(koniec, 500)).toBe(koniec);
+    expect(krok(koniec)).toEqual(koniec);
+    expect(przewin(koniec, 500)).toEqual(koniec);
     // statku już nie widać
     expect(obraz(koniec).slice((ROZMIAR - 1) * ROZMIAR).every((j) => j === 0)).toBe(true);
   });

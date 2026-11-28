@@ -40,8 +40,9 @@ export function useWidoczna() {
 }
 
 // Cykl ekranu pokazowego (lib/atrakcja.ts). Kliknięcie, klawisz, powrót do karty i nowa gra (ruch) w każdej fazie
-// od razu wracają do tabeli i liczą 30 s od nowa. Tak samo, kiedy pokaz znów jest możliwy (wejście na stronę rankingu,
-// powrót z innej podstrony, koniec ekranu rekordu, powrót połączenia): pokaz nie wskakuje w połowie rundy.
+// od razu wracają do tabeli i liczą 30 s od nowa. Tak samo, kiedy pokaz znów jest możliwy (pierwsze dane po wejściu
+// na stronę rankingu albo po powrocie z innej podstrony, koniec ekranu rekordu, powrót połączenia, wyłączenie
+// ograniczonego ruchu): pokaz nie wskakuje w połowie rundy.
 // koniec: demo zgłasza przegraną bota. seria: numer rundy, z którego demo bierze ziarno partii.
 export function usePokaz(mozna: boolean) {
   const [faza, setFaza] = useState<Faza>("czeka");

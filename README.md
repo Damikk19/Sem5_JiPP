@@ -92,7 +92,7 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 - `lib/scoreRepository.ts` - zapis i ranking w bazie
 - `app/leaderboard.tsx` - ranking na stronie, odświeżany co 5 s, nowe wyniki migają, a wiersze przeskakują na nowe miejsca (`lib/flip.ts`)
 - `app/nowy-rekord.tsx`, `lib/rekord.ts` - ekran NEW HIGH SCORE i kolejność danych przy rekordzie
-- `app/demo.tsx`, `lib/atrakcja.ts`, `lib/demo.ts` - ekran pokazowy na dużym ekranie: po 30 s bez gier w kółko demo gry (bot gra, aż straci ostatnie życie, najwyżej 20 s), GAME OVER i 20 s tabeli
+- `app/demo.tsx`, `lib/atrakcja.ts`, `lib/demo.ts` - ekran pokazowy na dużym ekranie: 30 s po pierwszych danych rankingu bez gier, kliknięć i klawiszy w kółko demo gry (bot gra, aż straci ostatnie życie, najwyżej 20 s), GAME OVER i 20 s tabeli. Licznik 30 s rusza od nowa także po zniknięciu przeszkód (małe okno, ograniczony ruch, brak połączenia, karta w tle, ekran rekordu)
 - `lib/dzwiek.ts` - dźwięk 8-bit z Web Audio (domyślnie wyłączony, przycisk pod zachętą)
 - `app/kineskop.tsx`, `lib/kineskop.ts` - linie kineskopu nad całą stroną, liczone w pikselach ekranu (równe przy każdej skali i powiększeniu)
 - `app/gwiazdy.tsx`, `lib/gwiazdy.ts` - gwiazdy w tle strony rankingu, na dużym ekranie powoli jadą w dół

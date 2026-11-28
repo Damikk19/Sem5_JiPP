@@ -27,7 +27,8 @@ const DLUGOSC: Record<Faza, number> = {
 };
 const NASTEPNA: Record<Faza, Faza> = { czeka: "demo", demo: "koniec", koniec: "tabela", tabela: "demo" };
 
-// Strona rankingu zamontowana (także po powrocie z innej podstrony) albo pokaz znów możliwy: 30 s liczy się od teraz
+// Pokaz znów możliwy (pierwsze dane po wejściu na stronę rankingu albo po powrocie z innej podstrony, koniec
+// przeszkody, np. ekranu rekordu): 30 s liczy się od teraz
 export function startCyklu(teraz: number, seria = 0): Cykl {
   return { faza: "czeka", od: teraz, seria };
 }

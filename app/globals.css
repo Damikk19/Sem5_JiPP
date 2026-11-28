@@ -96,7 +96,9 @@ body {
    daje całe piksele ekranu na piksel siatki, więc przy zoomie 1 font jest ostry: 16 px = 2 px, 24 px = 3 px, 32 px = 4 px.
    Wysokość linii 1,5 daje całe piksele przy każdym z tych rozmiarów, więc wiersze nie lądują między pikselami.
    Odstępy liczone w pikselach siatki (1/8 em): spacja ma w foncie tylko 2, więc dostaje jeszcze 2, żeby słowa
-   były rozdzielone jak na automacie, a napisy-szyldy (tytuł, nagłówki) mają 1 piksel więcej między literami. */
+   były rozdzielone jak na automacie, a napisy-szyldy (tytuł, nagłówki) mają 1 piksel więcej między literami.
+   Szerokości znaków i kerning w foncie to całe piksele siatki, więc z tymi odstępami każde kolejne słowo napisu
+   zaczyna się na jego siatce. */
 
 .ekran {
   font-family: var(--font-pixel), monospace;
@@ -106,10 +108,18 @@ body {
   padding: 40px 16px 32px;
   text-align: center;
   line-height: 1.5;
-  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
   font-smooth: never;
   text-shadow: var(--halo);
+}
+
+/* Odstęp między słowami na każdym elemencie osobno: wartość w em dziedziczy się jako gotowe piksele, więc ustawiona
+   raz na całym ekranie dałaby przy 24 px i 64 px ułamek piksela siatki. Przycisk dostaje ją też (styl przeglądarki
+   zeruje mu odstępy). */
+.ekran *,
+.rekord *,
+.test-pamieci * {
+  word-spacing: 0.25em;
 }
 
 .swieci {
@@ -200,8 +210,9 @@ body {
   position: relative;
 }
 
-/* Nagłówek i tabela 24 px (3 px na piksel siatki, ostro): wielka litera 15 px, prawie jak 14 px przed zmianą
-   fontu; przy 16 px byłoby 10 px, a przy 32 px tabela nie zmieściłaby się w trybie TV */
+/* Nagłówek i tabela 24 px na każdym ekranie, także na telefonie (3 px na piksel siatki, ostro): wielka litera 15 px,
+   nie mniej niż przed zmianą fontu (14 px, na telefonie 11 px); przy 16 px byłoby 10 px, a przy 32 px tabela
+   nie zmieściłaby się w trybie TV */
 .naglowek {
   margin: 36px 0 20px;
   font-size: 24px;
@@ -270,8 +281,6 @@ body {
   font-family: inherit;
   font-size: 16px;
   line-height: 1.5;
-  /* Przycisk nie dziedziczy odstępów (styl przeglądarki), a ma wyglądać jak reszta ekranu */
-  word-spacing: inherit;
   color: var(--muted);
   background: none;
   border: 2px solid currentColor;
@@ -309,7 +318,6 @@ body {
   background: var(--background);
   font-family: var(--font-pixel), monospace;
   line-height: 1.5;
-  word-spacing: 0.25em;
   text-align: center;
   -webkit-font-smoothing: none;
   cursor: pointer;
@@ -376,7 +384,6 @@ body {
   font-family: var(--font-pixel), monospace;
   font-size: 16px;
   line-height: 1.5;
-  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
   color: var(--foreground);
   cursor: pointer;
@@ -544,8 +551,10 @@ body {
   height: 16px;
 }
 
+/* Gaśnie sam napis (kolor i wszystkie cienie, także te w stałym kolorze), nie cały element: przyklejony do dołu okna
+   komunikat BRAK SYGNAŁU na telefonie ma czarne tło, które zasłania wiersze pod spodem także w fazie zgaszonej */
 @keyframes zacheta {
-  70% { opacity: 0; }
+  70% { color: transparent; text-shadow: none; }
 }
 
 /* CREDIT 00 jak na automacie: tylko duży ekran (niżej), w lewym dolnym rogu ekranu, poza powiększeniem trybu TV.
@@ -590,17 +599,33 @@ body {
   color: var(--foreground);
 }
 
-/* Telefon: tabela i nagłówek 16 px, wiersz 32 px (24 px linii + 2 x 4 px). HUD, zachęta, sterowanie i stopka
-   zostają przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma tylko 5 px. */
+/* Telefon: mniejszy tylko tytuł. Tabela zostaje przy 24 px (mieści się od 320 px, długi nick ma wielokropek),
+   a HUD, zachęta, sterowanie i stopka przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma 5 px.
+   Odstępy pionowe ciaśniejsze (siatka 8 px, razem 86 px mniej), żeby przy 390×844 zachęta i przycisk dźwięku były
+   na pierwszym ekranie. BRAK SYGNAŁU przykleja się do dołu okna: na niższym telefonie awaria bez tego wyglądałaby
+   jak pusty albo działający ranking, bo komunikat byłby pod tabelą. */
 @media (max-width: 480px) {
+  .ekran { padding-top: 16px; }
+  .tytul { gap: 8px; }
   .tytul h1 { font-size: 32px; }
-  .wyniki { font-size: 16px; }
-  .wyniki td { padding: 4px 0; }
-  .naglowek { font-size: 16px; }
+  .hud { margin-top: 16px; }
+  .naglowek { margin: 24px 0 16px; }
+  .zacheta { margin-top: 16px; }
+
+  .zacheta.alarm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--background);
+  }
 }
 
 /* ---------- Duży ekran (projektor, monitor): układ w dwóch kolumnach i powiększenie ---------- */
-/* Lewa kolumna: tytuł, HI-SCORE, sterowanie. Prawa: tabela. Powiększenie w krokach, żeby pixelowy font był ostry. */
+/* Lewa kolumna: tytuł, HI-SCORE, sterowanie. Prawa: tabela. Powiększenie w krokach 1 / 1,25 / 1,5 / 2. Na całe piksele
+   ekranu na piksel fontu wypadają: przy 2 wszystkie rozmiary, przy 1,5 tylko 16 i 48 px (tabela 24 px ma wtedy 4,5 px
+   na piksel fontu: krawędzie bez rozmycia, ale piksele nierówne, 4 i 5 px), przy 1,25 tylko wielokrotności 32 px,
+   a takich na tym ekranie nie ma: 16, 24 i 48 px dają wtedy 2,5, 3,75 i 7,5 px na piksel fontu (też bez rozmycia,
+   ale z nierównymi pikselami). Ekran rekordu jest poza powiększeniem. */
 /* Ten sam warunek co DUZY_EKRAN w lib/atrakcja.ts (ekran pokazowy): przy zmianie trzeba zmienić oba. */
 
 @media (min-width: 1250px) and (min-height: 760px) {
@@ -634,8 +659,9 @@ body {
   .sterowanie { grid-area: sterowanie; }
   .stopka { grid-area: stopka; }
 
+  /* Ekran rekordu (poza powiększeniem): wielka litera nie mniejsza niż przed zmianą fontu (tytuł 30 px, gracz 25 px) */
   .rekord-tytul { font-size: 48px; }
-  .rekord-gracz { font-size: 32px; }
+  .rekord-gracz { font-size: 40px; }
   .test-tytul { font-size: 48px; }
 }
 
@@ -674,7 +700,8 @@ body {
 @media (min-width: 1800px) and (min-height: 1050px) {
   .ekran { --zoom: 1.5; }
 
-  .rekord-tytul { font-size: 64px; }
+  /* Tytuł 45 px wielkiej litery (przed zmianą fontu 42 px), gracz 30 px */
+  .rekord-tytul { font-size: 72px; }
   .rekord-gracz { font-size: 48px; }
   .test-pamieci { font-size: 32px; }
   .test-tytul { font-size: 64px; }
@@ -725,12 +752,14 @@ body {
   line-height: 1.7;
 }
 
-/* Pixelowe napisy jak na ekranie rankingu: rozmiary z wielokrotności 8 px, bez wygładzania krawędzi */
+/* Pixelowe napisy jak na ekranie rankingu: rozmiary z wielokrotności 8 px, odstęp między słowami 2 piksele siatki
+   więcej, bez wygładzania krawędzi */
 .dokumentacja h1,
 .dokumentacja .sekcja,
 .dokumentacja .powrot {
   font-family: var(--font-pixel), monospace;
   font-weight: normal;
+  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
 }
 
