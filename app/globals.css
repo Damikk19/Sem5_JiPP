@@ -41,6 +41,12 @@ body::after {
 
 /* ---------- Ekran rankingu ---------- */
 
+/* Tiny5 ma 8 pikseli siatki na em, a wielka litera ma 5 z nich (5/8 rozmiaru fontu). Rozmiar z wielokrotności 8 px
+   daje całe piksele ekranu na piksel siatki, więc przy zoomie 1 font jest ostry: 16 px = 2 px, 24 px = 3 px, 32 px = 4 px.
+   Wysokość linii 1,5 daje całe piksele przy każdym z tych rozmiarów, więc wiersze nie lądują między pikselami.
+   Odstępy liczone w pikselach siatki (1/8 em): spacja ma w foncie tylko 2, więc dostaje jeszcze 2, żeby słowa
+   były rozdzielone jak na automacie, a napisy-szyldy (tytuł, nagłówki) mają 1 piksel więcej między literami. */
+
 .ekran {
   font-family: var(--font-pixel), monospace;
   width: 100%;
@@ -48,7 +54,8 @@ body::after {
   margin: 0 auto;
   padding: 40px 16px 32px;
   text-align: center;
-  line-height: 1.6;
+  line-height: 1.5;
+  word-spacing: 0.25em;
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
@@ -66,9 +73,9 @@ body::after {
 
 .tytul h1 {
   margin: 0;
-  font-size: 32px;
+  font-size: 48px;
   color: var(--led);
-  letter-spacing: 2px;
+  letter-spacing: 0.125em;
 }
 
 /* Kość RAM z ekranu tytułowego gry: matryca 5x5 jak na micro:bicie */
@@ -114,7 +121,7 @@ body::after {
   grid-template-columns: 1fr 1fr;
   max-width: 480px;
   margin: 36px auto 0;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .hud p {
@@ -141,9 +148,12 @@ body::after {
   position: relative;
 }
 
+/* Nagłówek i tabela 24 px (3 px na piksel siatki, ostro): wielka litera 15 px, prawie jak 14 px przed zmianą
+   fontu; przy 16 px byłoby 10 px, a przy 32 px tabela nie zmieściłaby się w trybie TV */
 .naglowek {
   margin: 36px 0 20px;
-  font-size: 16px;
+  font-size: 24px;
+  letter-spacing: 0.125em;
   font-weight: normal;
   color: var(--foreground);
 }
@@ -153,18 +163,20 @@ body::after {
   max-width: 480px;
   margin: 0 auto;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 24px;
   table-layout: fixed;
 }
 
 .wyniki th {
   font-weight: normal;
   color: var(--foreground);
-  padding-bottom: 14px;
+  padding-bottom: 8px;
 }
 
+/* Wiersz 40 px (36 px linii + 2 x 2 px): tyle co przed zmianą fontu, więc tabela mieści się w trybie TV,
+   a przesunięcie o wiersz to równe 5 skoków po 8 px */
 .wyniki td {
-  padding: 7px 0;
+  padding: 2px 0;
 }
 
 .wyniki .rank { width: 25%; text-align: left; }
@@ -188,7 +200,7 @@ body::after {
 
 .zacheta {
   margin: 30px 0 0;
-  font-size: 12px;
+  font-size: 16px;
   color: var(--yellow);
   animation: zacheta 1.2s steps(1) infinite;
 }
@@ -201,10 +213,12 @@ body::after {
 .dzwiek {
   display: block;
   margin: 16px auto 0;
-  padding: 8px 12px;
+  padding: 4px 10px;
   font-family: inherit;
-  font-size: 8px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.5;
+  /* Przycisk nie dziedziczy odstępów (styl przeglądarki), a ma wyglądać jak reszta ekranu */
+  word-spacing: inherit;
   color: var(--muted);
   background: none;
   border: 2px solid currentColor;
@@ -226,7 +240,7 @@ body::after {
 }
 
 /* ---------- NEW HIGH SCORE: cały ekran, poza powiększeniem trybu TV ---------- */
-/* Rozmiary fontu w wielokrotnościach 8 px, żeby pixelowy font był ostry */
+/* Rozmiary fontu w wielokrotnościach 8 px, żeby pixelowy font był ostry (patrz .ekran) */
 
 .rekord {
   position: fixed;
@@ -240,7 +254,8 @@ body::after {
   padding: 16px;
   background: var(--background);
   font-family: var(--font-pixel), monospace;
-  line-height: 1.6;
+  line-height: 1.5;
+  word-spacing: 0.25em;
   text-align: center;
   -webkit-font-smoothing: none;
   cursor: pointer;
@@ -251,9 +266,11 @@ body::after {
   max-width: 100%;
 }
 
-/* Napis przeskakuje po kolorach kolejnych miejsc w rankingu */
+/* Napis przeskakuje po kolorach kolejnych miejsc w rankingu. Na telefonie 24 px (wielka litera 15 px), bo 32 px
+   to już 20 px, a 16 px to tyle co zwykły tekst. */
 .rekord-tytul {
-  font-size: 16px;
+  font-size: 24px;
+  letter-spacing: 0.125em;
   color: var(--led);
   animation: kolory-rankingu 1s steps(1) infinite;
 }
@@ -266,12 +283,12 @@ body::after {
   80% { color: var(--cyan); }
 }
 
-/* Długi nick (do 32 znaków) przycięty wielokropkiem, wynik zawsze w całości */
+/* Długi nick (do 32 znaków) przycięty wielokropkiem, wynik zawsze w całości. 24 px z tego samego powodu co tytuł. */
 .rekord-gracz {
   display: flex;
   justify-content: center;
   gap: 1em;
-  font-size: 16px;
+  font-size: 24px;
   color: var(--foreground);
 }
 
@@ -287,7 +304,7 @@ body::after {
 }
 
 @media (min-width: 481px) {
-  .rekord-tytul { font-size: 24px; }
+  .rekord-tytul { font-size: 32px; }
 }
 
 /* ---------- Ekran pokazowy w miejscu tabeli (tylko duży ekran) ---------- */
@@ -308,8 +325,10 @@ body::after {
   margin: 0;
 }
 
+/* Napisy pokazu 24 px jak wiersze tabeli, którą pokaz zasłania */
 .demo-napis {
-  font-size: 16px;
+  font-size: 24px;
+  letter-spacing: 0.125em;
   color: var(--led);
 }
 
@@ -333,7 +352,7 @@ body::after {
 .demo-dioda.j4 { background: var(--led); box-shadow: 0 0 12px var(--led); }
 
 .demo-zacheta {
-  font-size: 16px;
+  font-size: 24px;
   color: var(--yellow);
   animation: zacheta 1.2s steps(1) infinite;
 }
@@ -341,7 +360,7 @@ body::after {
 .demo-punkty {
   display: grid;
   gap: 16px;
-  font-size: 8px;
+  font-size: 16px;
   color: var(--foreground);
 }
 
@@ -364,7 +383,7 @@ body::after {
   margin-top: 40px;
   display: grid;
   gap: 12px;
-  font-size: 10px;
+  font-size: 16px;
   color: var(--muted);
 }
 
@@ -382,7 +401,7 @@ body::after {
   display: flex;
   justify-content: center;
   gap: 24px;
-  font-size: 10px;
+  font-size: 16px;
 }
 
 .stopka a,
@@ -395,13 +414,13 @@ body::after {
   color: var(--foreground);
 }
 
+/* Telefon: tabela i nagłówek 16 px, wiersz 32 px (24 px linii + 2 x 4 px). HUD, zachęta, sterowanie i stopka
+   zostają przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma tylko 5 px. */
 @media (max-width: 480px) {
-  .tytul h1 { font-size: 24px; }
-  .wyniki { font-size: 12px; }
-  .naglowek { font-size: 12px; }
-  .hud { font-size: 10px; }
-  .zacheta { font-size: 10px; }
-  .sterowanie, .stopka { font-size: 8px; }
+  .tytul h1 { font-size: 32px; }
+  .wyniki { font-size: 16px; }
+  .wyniki td { padding: 4px 0; }
+  .naglowek { font-size: 16px; }
 }
 
 /* ---------- Duży ekran (projektor, monitor): układ w dwóch kolumnach i powiększenie ---------- */
@@ -439,8 +458,8 @@ body::after {
   .sterowanie { grid-area: sterowanie; }
   .stopka { grid-area: stopka; }
 
-  .rekord-tytul { font-size: 32px; }
-  .rekord-gracz { font-size: 24px; }
+  .rekord-tytul { font-size: 48px; }
+  .rekord-gracz { font-size: 32px; }
 }
 
 @media (min-width: 1500px) and (min-height: 960px) {
@@ -450,8 +469,8 @@ body::after {
 @media (min-width: 1800px) and (min-height: 1050px) {
   .ekran { --zoom: 1.5; }
 
-  .rekord-tytul { font-size: 48px; }
-  .rekord-gracz { font-size: 32px; }
+  .rekord-tytul { font-size: 64px; }
+  .rekord-gracz { font-size: 48px; }
 }
 
 @media (min-width: 2400px) and (min-height: 1400px) {
@@ -486,15 +505,17 @@ body::after {
   line-height: 1.7;
 }
 
+/* Pixelowe napisy jak na ekranie rankingu: rozmiary z wielokrotności 8 px, bez wygładzania krawędzi */
 .dokumentacja h1,
 .dokumentacja .sekcja,
 .dokumentacja .powrot {
   font-family: var(--font-pixel), monospace;
   font-weight: normal;
+  -webkit-font-smoothing: none;
 }
 
 .dokumentacja .powrot {
-  font-size: 10px;
+  font-size: 16px;
   color: var(--muted);
   text-decoration: none;
 }
@@ -505,7 +526,7 @@ body::after {
 
 .dokumentacja h1 {
   margin: 24px 0 8px;
-  font-size: 24px;
+  font-size: 32px;
   color: var(--led);
 }
 
@@ -515,7 +536,7 @@ body::after {
 
 .dokumentacja .sekcja {
   margin: 36px 0 12px;
-  font-size: 12px;
+  font-size: 16px;
   color: var(--yellow);
 }
 
