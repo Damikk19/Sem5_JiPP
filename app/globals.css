@@ -21,6 +21,12 @@
     0.25em 0 var(--background), -0.25em 0 var(--background), 0 0.25em var(--background), 0 -0.25em var(--background),
     0.25em 0.25em var(--background), -0.25em 0.25em var(--background), 0.25em -0.25em var(--background),
     -0.25em -0.25em var(--background);
+  /* To samo bez przesunięć w lewo, dla napisów ucinanych wielokropkiem: wielokropek jest rysowany osobno, po tekście,
+     więc jego cienie w lewo zamalowałyby ostatnią kolumnę pikseli litery przed nim */
+  --halo-bez-lewej:
+    0.125em 0 var(--background), 0 0.125em var(--background), 0 -0.125em var(--background),
+    0.25em 0 var(--background), 0 0.25em var(--background), 0 -0.25em var(--background),
+    0.25em 0.25em var(--background), 0.25em -0.25em var(--background);
 }
 
 @theme inline {
@@ -204,6 +210,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-shadow: 0 0 6px currentColor, var(--halo-bez-lewej);
 }
 
 .tabela {
@@ -246,6 +253,11 @@ body {
 .wyniki .rank { width: 25%; text-align: left; }
 .wyniki .score { width: 35%; text-align: center; }
 .wyniki .name { width: 40%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Długi nick z wielokropkiem: obwódka bez przesunięć w lewo (patrz --halo-bez-lewej), poświata jak w całym wierszu */
+.wyniki td.name {
+  text-shadow: 0 0 6px currentColor, var(--halo-bez-lewej);
+}
 
 .wyniki tr.pusty td {
   color: var(--dim);
@@ -735,10 +747,15 @@ body {
 
   /* Bez migania nowy wynik jest podświetlony, dopóki strona nie pobierze kolejnych danych
      (po zamknięciu ekranu rekordu jeszcze przez jedno pytanie bez nowych gier) */
-  .miga-nowy {
-    background: rgb(255 255 255 / 0.14);
+  .miga-nowy,
+  .miga-nowy td.name,
+  .hud .wartosc.miga-nowy {
     /* Czarna obwódka na jasnym podświetleniu byłaby widoczna: tu sama poświata */
     text-shadow: 0 0 6px currentColor;
+  }
+
+  .miga-nowy {
+    background: rgb(255 255 255 / 0.14);
   }
 }
 
