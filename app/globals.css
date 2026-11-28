@@ -12,6 +12,15 @@
   --yellow: #ffe14d;
   --green: #2ee86a;
   --cyan: #3fd4ff;
+  /* Czarna obwódka napisów na 2 piksele siatki fontu (1/4 em), pod poświatą: na czarnym tle jej nie widać, a gwiazda
+     z tła, która podjedzie pod napis, znika przy literach, zamiast wyglądać jak kropka albo kreska litery.
+     Ostre przesunięcia bez rozmycia: w czterech kierunkach o 1/8 em i w ośmiu o 1/4 em. Jednostki em liczą się od fontu
+     elementu, na którym cień jest ustawiony (dziedziczy się już przeliczony na piksele). */
+  --halo:
+    0.125em 0 var(--background), -0.125em 0 var(--background), 0 0.125em var(--background), 0 -0.125em var(--background),
+    0.25em 0 var(--background), -0.25em 0 var(--background), 0 0.25em var(--background), 0 -0.25em var(--background),
+    0.25em 0.25em var(--background), -0.25em 0.25em var(--background), 0.25em -0.25em var(--background),
+    -0.25em -0.25em var(--background);
 }
 
 @theme inline {
@@ -44,9 +53,39 @@ body {
   box-shadow: inset 0 0 120px rgb(255 60 40 / 0.06);
 }
 
-/* Wysoki kontrast i wymuszone kolory: bez linii i przyciemnień nad tekstem */
+/* Gwiazdy pod treścią strony rankingu (app/gwiazdy.tsx): nad tłem strony, pod wszystkim innym. Warstwa jest o kafel
+   wyższa od ekranu i jedzie w dół o cały kafel skokami po kilka pikseli (steps), więc gwiazdy stoją zawsze na całych
+   pikselach, a koniec okrążenia wygląda dokładnie jak początek. Ruch tylko na dużym ekranie (niżej). */
+.gwiazdy {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gwiazdy-warstwa {
+  position: absolute;
+  top: calc(-1 * var(--kafel));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-repeat: repeat;
+}
+
+/* Karta w tle: gwiazdy stoją */
+.gwiazdy.stoja .gwiazdy-warstwa {
+  animation-play-state: paused;
+}
+
+@keyframes gwiazdy {
+  to { transform: translateY(var(--kafel)); }
+}
+
+/* Wysoki kontrast i wymuszone kolory: bez linii i przyciemnień nad tekstem i bez gwiazd pod nim */
 @media (prefers-contrast: more), (forced-colors: active) {
-  .kineskop {
+  .kineskop,
+  .gwiazdy {
     display: none;
   }
 }
@@ -70,10 +109,11 @@ body {
   word-spacing: 0.25em;
   -webkit-font-smoothing: none;
   font-smooth: never;
+  text-shadow: var(--halo);
 }
 
 .swieci {
-  text-shadow: 0 0 6px currentColor;
+  text-shadow: 0 0 6px currentColor, var(--halo);
 }
 
 .tytul {
@@ -177,6 +217,7 @@ body {
   border-collapse: collapse;
   font-size: 24px;
   table-layout: fixed;
+  text-shadow: var(--halo);
 }
 
 .wyniki th {
@@ -197,7 +238,7 @@ body {
 
 .wyniki tr.pusty td {
   color: var(--dim);
-  text-shadow: none;
+  text-shadow: var(--halo);
 }
 
 /* Nowy wynik miga jak na automacie: twarde mignięcia, bez płynnego przejścia.
@@ -236,6 +277,7 @@ body {
   border: 2px solid currentColor;
   border-radius: 0;
   cursor: pointer;
+  text-shadow: var(--halo);
 }
 
 .dzwiek[aria-pressed="true"] {
@@ -321,7 +363,8 @@ body {
 
 /* ---------- Ekran pokazowy w miejscu tabeli (tylko duży ekran) ---------- */
 
-/* Trochę szerzej niż tabela, żeby zasłonić też poświatę jej napisów */
+/* Trochę szerzej niż tabela. Bez tła, żeby pod pokazem dalej było widać gwiazdy, więc tabela (zostaje w DOM dla
+   czytnika ekranu) jest na ten czas przezroczysta razem z poświatą napisów. */
 .demo {
   position: absolute;
   inset: -16px;
@@ -330,7 +373,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 24px;
-  background: var(--background);
+}
+
+.tabela.pod-pokazem > :not(.demo) {
+  opacity: 0;
 }
 
 .demo p {
@@ -496,6 +542,16 @@ body {
   .rekord-gracz { font-size: 32px; }
 }
 
+/* Gwiazdy jadą tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją.
+   Każda warstwa na osobnej warstwie kompozytora, przesuwana bez rysowania od nowa. */
+@media (min-width: 1250px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
+  .gwiazdy-warstwa {
+    animation-name: gwiazdy;
+    animation-iteration-count: infinite;
+    will-change: transform;
+  }
+}
+
 @media (min-width: 1500px) and (min-height: 960px) {
   .ekran { --zoom: 1.25; }
 }
@@ -526,6 +582,8 @@ body {
      (po zamknięciu ekranu rekordu jeszcze przez jedno pytanie bez nowych gier) */
   .miga-nowy {
     background: rgb(255 255 255 / 0.14);
+    /* Czarna obwódka na jasnym podświetleniu byłaby widoczna: tu sama poświata */
+    text-shadow: 0 0 6px currentColor;
   }
 }
 

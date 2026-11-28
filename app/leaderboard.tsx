@@ -178,7 +178,7 @@ export default function Leaderboard() {
         </div>
       </div>
 
-      <div className="tabela">
+      <div className={widacPokaz(pokaz.faza) ? "tabela pod-pokazem" : "tabela"}>
         <h2 className="naglowek swieci">HIGH SCORES</h2>
 
         <table className="wyniki">
