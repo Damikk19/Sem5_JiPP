@@ -1,6 +1,7 @@
 // Gwiazdy w tle strony rankingu: trzy warstwy pikselowych kwadratów, które na dużym ekranie jadą powoli w dół,
-// dalsze wolniej od bliższych (paralaksa). Każda warstwa to kafel powtarzany na całym ekranie. Układ pochodzi
-// z generatora z ziarnem, więc serwer i przeglądarka rysują to samo, a strona wygląda tak samo przy każdym wejściu.
+// dalsze wolniej od bliższych (paralaksa), a część z nich miga jak na starych automatach. Każda warstwa to kafel
+// powtarzany na całym ekranie. Układ pochodzi z generatora z ziarnem, więc serwer i przeglądarka rysują to samo,
+// a strona wygląda tak samo przy każdym wejściu.
 import { losuj } from "./demo";
 
 // Każda warstwa przesuwa się zawsze o 1 piksel CSS, tylko co inny czas: przy 60 Hz bliższa co klatkę, środkowa
@@ -12,7 +13,7 @@ import { losuj } from "./demo";
 // 120 Hz, a przy 60 Hz co najmniej ćwierć klatki od każdej z nich.
 export const FAZA_MS = 1000 / 240;
 
-export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string };
+export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string; grupa: number };
 export type Warstwa = { kafel: number; predkosc: number; gwiazdy: Gwiazda[] };
 
 type Opis = { kafel: number; predkosc: number; ile: number; rozmiary: number[]; jasnosc: [number, number] };
@@ -26,6 +27,16 @@ export const OPISY: Opis[] = [
   { kafel: 640, predkosc: 30, ile: 15, rozmiary: [2, 3], jasnosc: [0.25, 0.38] },
   { kafel: 768, predkosc: 60, ile: 12, rozmiary: [3, 4], jasnosc: [0.32, 0.45] },
 ];
+
+// Migotanie jak w starych automatach: w każdej warstwie gwiazdy są w trzech grupach. Grupa 0 świeci stale,
+// a grupy 1 i 2 co chwilę na moment twardo gasną (app/globals.css, @keyframes gwiazdy-miga), każda w swoim rytmie.
+// Okresy nie są swoją wielokrotnością, a druga grupa zaczyna w innym miejscu cyklu, więc grupy gasną przeważnie
+// w różnych chwilach. Każda migająca grupa to osobna warstwa kompozytora, dlatego grupa 0 nie miga.
+export const MIGANIE = [
+  { okresMs: 1600, opoznienieMs: 0 },
+  { okresMs: 2300, opoznienieMs: -700 },
+];
+export const GRUPY = MIGANIE.length + 1;
 
 // Głównie przygaszona biel, trochę czerwieni diod i żółci (kolory ze strony), jak na makiecie
 const KOLORY: { rgb: [number, number, number]; udzial: number }[] = [
@@ -59,7 +70,7 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
     los = n;
     return x;
   };
-  return OPISY.map(({ kafel, predkosc, ile, rozmiary, jasnosc }) => {
+  const warstwy = OPISY.map(({ kafel, predkosc, ile, rozmiary, jasnosc }) => {
     const gwiazdy: Gwiazda[] = [];
     for (let proba = 0; gwiazdy.length < ile && proba < ile * 50; proba++) {
       const rozmiar = rozmiary[Math.floor(nast() * rozmiary.length)];
@@ -69,15 +80,30 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
       const j = jasnosc[0] + nast() * (jasnosc[1] - jasnosc[0]);
       const k = kolor(nast(), j);
       if (gwiazdy.some((g) => Math.max(odleglosc(g.x, x, kafel), odleglosc(g.y, y, kafel)) < ODSTEP)) continue;
-      gwiazdy.push({ x, y, rozmiar, kolor: k });
+      gwiazdy.push({ x, y, rozmiar, kolor: k, grupa: 0 });
     }
     return { kafel, predkosc, gwiazdy };
   });
+  // Grupy migotania losowane dopiero po całym układzie, więc układ jest ten sam co bez migotania. Kolejność gwiazd
+  // przetasowana, a grupy rozdane po kolei: w każdej warstwie grupy są równe (różnią się najwyżej o jedną gwiazdę).
+  for (const w of warstwy) {
+    const kolejnosc = w.gwiazdy.map((_, i) => i);
+    for (let i = kolejnosc.length - 1; i > 0; i--) {
+      const j = Math.floor(nast() * (i + 1));
+      [kolejnosc[i], kolejnosc[j]] = [kolejnosc[j], kolejnosc[i]];
+    }
+    kolejnosc.forEach((g, i) => (w.gwiazdy[g].grupa = i % GRUPY));
+  }
+  return warstwy;
 }
 
-// Kafel warstwy jako obrazek SVG (kwadraty bez wygładzania krawędzi), gotowy do background-image
-export function obrazWarstwy(w: Warstwa) {
-  const kwadraty = w.gwiazdy.map((g) => `<rect x="${g.x}" y="${g.y}" width="${g.rozmiar}" height="${g.rozmiar}" fill="${g.kolor}"/>`).join("");
+// Kafel warstwy (albo jednej jej grupy migotania) jako obrazek SVG (kwadraty bez wygładzania krawędzi),
+// gotowy do background-image
+export function obrazWarstwy(w: Warstwa, grupa?: number) {
+  const kwadraty = w.gwiazdy
+    .filter((g) => grupa === undefined || g.grupa === grupa)
+    .map((g) => `<rect x="${g.x}" y="${g.y}" width="${g.rozmiar}" height="${g.rozmiar}" fill="${g.kolor}"/>`)
+    .join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w.kafel}" height="${w.kafel}" shape-rendering="crispEdges">${kwadraty}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

@@ -62,7 +62,7 @@ body {
 /* Gwiazdy pod treścią strony rankingu (app/gwiazdy.tsx): nad tłem strony, pod wszystkim innym. Warstwa jest o kafel
    wyższa od ekranu i jedzie w dół o cały kafel po 1 pikselu (steps z krokiem na każdy piksel), więc gwiazdy stoją
    zawsze na całych pikselach CSS (ostre przy skali ekranu 1 i 2), a koniec okrążenia wygląda dokładnie jak początek.
-   Ruch tylko na dużym ekranie (niżej). */
+   Migające grupy leżą na swojej warstwie i jadą razem z nią. Ruch i migotanie tylko na dużym ekranie (niżej). */
 .gwiazdy {
   position: fixed;
   inset: 0;
@@ -80,13 +80,28 @@ body {
   background-repeat: repeat;
 }
 
-/* Karta w tle: gwiazdy stoją */
-.gwiazdy.stoja .gwiazdy-warstwa {
+.gwiazdy-miga {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+}
+
+/* Karta w tle: gwiazdy stoją i nie migają */
+.gwiazdy.stoja .gwiazdy-warstwa,
+.gwiazdy.stoja .gwiazdy-miga {
   animation-play-state: paused;
 }
 
 @keyframes gwiazdy {
   to { transform: translateY(var(--kafel)); }
+}
+
+/* Jak na starych automatach: gwiazda gaśnie od razu (bez ściemniania) na 14 % okresu, prawie do zera, i od razu wraca */
+@keyframes gwiazdy-miga {
+  0% { opacity: 1; }
+  72% { opacity: 0.08; }
+  86%,
+  100% { opacity: 1; }
 }
 
 /* Wysoki kontrast i wymuszone kolory: bez linii i przyciemnień nad tekstem i bez gwiazd pod nim */
@@ -699,13 +714,20 @@ body {
   }
 }
 
-/* Gwiazdy jadą tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją.
-   Każda warstwa na osobnej warstwie kompozytora, przesuwana bez rysowania od nowa. */
+/* Gwiazdy jadą i migają tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją
+   i świecą wszystkie. Każda warstwa i każda migająca grupa na osobnej warstwie kompozytora, przesuwana
+   i przygaszana bez rysowania od nowa. */
 @media (min-width: 1250px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
   .gwiazdy-warstwa {
     animation-name: gwiazdy;
     animation-iteration-count: infinite;
     will-change: transform;
+  }
+
+  .gwiazdy-miga {
+    animation-name: gwiazdy-miga;
+    animation-iteration-count: infinite;
+    animation-timing-function: step-end;
   }
 }
 
