@@ -371,7 +371,8 @@ body {
 
 /* ---------- Test pamięci przy wejściu (app/test-pamieci.tsx) ---------- */
 /* Cały ekran nad stroną, poza powiększeniem trybu TV, pod kineskopem. Linie do lewej, blok na środku ekranu, rozmiary
-   z wielokrotności 8 px jak na ekranie rekordu. Gdyby kod strony się nie uruchomił, test i tak znika po 5 s. */
+   z wielokrotności 8 px jak na ekranie rekordu. Bez JavaScriptu chowa go <noscript> w app/layout.tsx, a gdyby kod
+   strony się nie wczytał, test i tak znika po 5 s. */
 .test-pamieci {
   position: fixed;
   inset: 0;

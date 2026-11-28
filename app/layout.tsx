@@ -27,6 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Przy kolejnym wejściu w tej samej karcie chowa test pamięci (app/test-pamieci.tsx), zanim strona się narysuje.
             W głównym układzie, bo ten React tylko hydratuje: skrypt nigdy nie jest renderowany w przeglądarce. */}
         <script>{SKRYPT_TESTU}</script>
+        {/* Bez JavaScriptu testu nie ma: strona i linki od pierwszego malowania */}
+        <noscript>
+          <style>{".test-pamieci{display:none}"}</style>
+        </noscript>
       </head>
       <body className="min-h-full flex flex-col">
         {children}
