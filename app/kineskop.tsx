@@ -12,8 +12,8 @@ export default function Kineskop() {
 
   useEffect(() => {
     let mq: MediaQueryList | null = null;
-    // Skala zmienia się przy powiększeniu w przeglądarce (zmienia też rozmiar okna w pikselach CSS)
-    // i po przeniesieniu okna na monitor z inną skalą (zmiana wyniku media query)
+    // Skala zmienia się przy powiększeniu w przeglądarce i po przeniesieniu okna na monitor z inną skalą:
+    // media query z obecną skalą przestaje wtedy pasować
     const ustaw = () => {
       const skala = window.devicePixelRatio;
       const nowe = linieKineskopu(skala);
@@ -23,11 +23,7 @@ export default function Kineskop() {
       mq.addEventListener("change", ustaw);
     };
     ustaw();
-    window.addEventListener("resize", ustaw);
-    return () => {
-      mq?.removeEventListener("change", ustaw);
-      window.removeEventListener("resize", ustaw);
-    };
+    return () => mq?.removeEventListener("change", ustaw);
   }, []);
 
   const styl = linie ? ({ "--linia": `${linie.linia}px`, "--okres": `${linie.okres}px` } as CSSProperties) : undefined;
