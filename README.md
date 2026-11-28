@@ -94,6 +94,9 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 - `app/nowy-rekord.tsx`, `lib/rekord.ts` - ekran NEW HIGH SCORE i kolejność danych przy rekordzie
 - `app/demo.tsx`, `lib/atrakcja.ts`, `lib/demo.ts` - ekran pokazowy na dużym ekranie: po 30 s bez gier w kółko demo gry (bot gra, aż straci ostatnie życie, najwyżej 20 s), GAME OVER i 20 s tabeli
 - `lib/dzwiek.ts` - dźwięk 8-bit z Web Audio (domyślnie wyłączony, przycisk pod zachętą)
+- `app/kineskop.tsx`, `lib/kineskop.ts` - linie kineskopu nad całą stroną, liczone w pikselach ekranu (równe przy każdej skali i powiększeniu)
+- `app/gwiazdy.tsx`, `lib/gwiazdy.ts` - gwiazdy w tle strony rankingu, na dużym ekranie powoli jadą w dół
+- `app/test-pamieci.tsx`, `lib/test-pamieci.ts` - test pamięci przy pierwszym wejściu w karcie, jak automat po włączeniu (ok. 2 s, klik albo klawisz pomija)
 - `lib/odswiezanie.ts` - które gry są nowe i jak często pytać API (po godzinie bez gier co 30 min, żeby baza mogła zasnąć)
 - `db/schema.sql` - tabela `scores` i indeksy
 - `next.config.ts` - nagłówki bezpieczeństwa (CSP, `nosniff`, `Referrer-Policy`), bez `X-Powered-By`
@@ -110,6 +113,7 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 - `tests/zapisNeon.test.ts` - zapis przez prawdziwy sterownik Neon (bez sieci): blokada i zapis idą razem jako jedna transakcja
 - `tests/odswiezanie.test.ts` - które gry migają (także po usunięciu wpisu) i tempo odpytywania
 - `tests/rekord.test.ts`, `tests/atrakcja.test.ts`, `tests/demo.test.ts`, `tests/dzwiek.test.ts`, `tests/flip.test.ts` - kiedy jest rekord, pętla pokazu (granice faz, przerwanie w każdej fazie), symulacja demo (koniec partii, długość rund dobrana na 500 partiach bota), nuty i obwiednia dźwięku, przesunięcia wierszy (także przy powiększeniu)
+- `tests/test-pamieci.test.ts`, `tests/gwiazdy.test.ts`, `tests/kineskop.test.ts` - kiedy pokazać test pamięci i kolejność jego linii, stały układ gwiazd i pętla bez skoku, linie kineskopu na całych pikselach przy każdej skali ekranu
 - `tests/log.test.ts` - hasło do bazy nie trafia do logów
 - `tests/usunWynik.test.ts` - skrypt usuwania wysyła klucz admina tylko na adres wyniku
 

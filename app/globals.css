@@ -39,7 +39,7 @@ body {
 /* Kineskop nałożony na całą stronę (także na ekran rekordu): linie, przyciemnione rogi i lekka czerwona poświata
    od krawędzi jak od świecącego luminoforu. Grubość i okres linii ustawia app/kineskop.tsx według skali ekranu
    (lib/kineskop.ts); tu są wartości dla skali 1. Na czarnym tle linie i rogi nic nie zmieniają, przyciemniają tylko
-   napisy (pas przez 1/3 wysokości, o 28 %), a poświata w rogu to najwyżej kilka jednostek czerwieni. */
+   napisy i gwiazdy (pas przez 1/3 wysokości, o 28 %), a poświata w rogu to najwyżej kilka jednostek czerwieni. */
 .kineskop {
   --linia: 1px;
   --okres: 3px;
