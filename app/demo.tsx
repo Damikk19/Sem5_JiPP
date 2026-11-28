@@ -1,8 +1,8 @@
 "use client";
 
 // Ekran pokazowy w miejscu tabeli: demo gry na dużej matrycy 5x5 jak na micro:bicie, gra bot (lib/demo.ts).
-// Każda runda to nowa partia, a po niej miga GAME OVER. Pod matrycą na zmianę INSERT COIN i zachęta do gry. Tabela zostaje pod spodem w DOM, więc czytnik ekranu
-// dalej ją czyta, a pokaz jest aria-hidden.
+// Każda runda to nowa partia, a po niej miga GAME OVER. Pod matrycą na zmianę INSERT COIN i zachęta do gry.
+// Tabela zostaje pod spodem w DOM, więc czytnik ekranu dalej ją czyta, a pokaz jest aria-hidden.
 import { useEffect, useState } from "react";
 import { JASNOSC, KROK_MS, koniecPartii, krok, nowaGra, obraz, poziom, ziarnoRundy } from "@/lib/demo";
 
