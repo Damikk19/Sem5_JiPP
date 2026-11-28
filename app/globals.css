@@ -351,6 +351,28 @@ body::after {
 .demo-dioda.j3 { background: color-mix(in srgb, var(--led) 85%, #1c1c1c); box-shadow: 0 0 8px var(--led); }
 .demo-dioda.j4 { background: var(--led); box-shadow: 0 0 12px var(--led); }
 
+/* GAME OVER po partii w polu wielkości matrycy, więc reszta pokazu stoi w miejscu. 48 px (6 px na piksel siatki)
+   jak tytuł strony; miga twardo jak napisy na automacie. */
+.demo-koniec {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(5 * 40px + 4 * 16px);
+  height: calc(5 * 40px + 4 * 16px);
+}
+
+.demo-koniec p {
+  font-size: 48px;
+  letter-spacing: 0.125em;
+  white-space: nowrap;
+  color: var(--led);
+  animation: game-over 0.5s steps(1) infinite;
+}
+
+@keyframes game-over {
+  50% { opacity: 0; }
+}
+
 .demo-zacheta {
   font-size: 24px;
   color: var(--yellow);
@@ -483,7 +505,8 @@ body::after {
   .miga-nowy,
   .zacheta,
   .rekord-tytul,
-  .demo-zacheta {
+  .demo-zacheta,
+  .demo-koniec p {
     animation: none;
   }
 

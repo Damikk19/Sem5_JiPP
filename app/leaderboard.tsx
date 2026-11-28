@@ -3,10 +3,10 @@
 // Ranking na żywo: co 5 sekund pyta API o TOP 10 i ostatnie gry (jedno żądanie).
 // Wygląd jak tablica HIGH SCORES na automacie. Tabela ma zawsze 10 wierszy,
 // więc nic nie skacze, kiedy pojawia się pierwszy wynik. Nowe wyniki migają, a wiersze, które zmieniły
-// miejsce, przeskakują na nowe. Rekord ma własny ekran, a po minucie bez gier na dużym ekranie leci pokaz.
+// miejsce, przeskakują na nowe. Rekord ma własny ekran, a po 30 s bez gier na dużym ekranie leci pokaz.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DUZY_EKRAN, moznaPokazac, OGRANICZONY_RUCH } from "@/lib/atrakcja";
+import { DUZY_EKRAN, moznaPokazac, OGRANICZONY_RUCH, widacPokaz } from "@/lib/atrakcja";
 import { przesuniecia, ruch, skala } from "@/lib/flip";
 import { odpytuj } from "@/lib/odswiezanie";
 import { komunikatGry, komunikatRekordu, POCZATEK, przyjmij, ukrycie, zamknij, type Dzwiek, type Widok } from "@/lib/rekord";
@@ -108,7 +108,7 @@ export default function Leaderboard() {
         const { widok: w, dzwiek } = przyjmij(widokRef.current, dane, noweId, pierwsze);
         pokazWidok(w, dzwiek, !pierwsze);
         pierwsze = false;
-        // Nowa gra przerywa pokaz i liczy minutę od nowa
+        // Nowa gra przerywa pokaz i liczy 30 s od nowa
         if (noweId.length > 0) aktywnosc();
         setStatus("live");
       },
@@ -229,7 +229,9 @@ export default function Leaderboard() {
           {komunikatGry(widok)}
         </p>
 
-        {pokaz.pokaz && <Demo key={pokaz.seria} seria={pokaz.seria} />}
+        {widacPokaz(pokaz.faza) && (
+          <Demo key={pokaz.seria} seria={pokaz.seria} koniec={pokaz.faza === "koniec"} naKoniec={pokaz.koniec} />
+        )}
       </div>
 
       {/* Komunikat o rekordzie poza stroną: pod ekranem rekordu strona jest nieaktywna razem ze swoimi regionami */}

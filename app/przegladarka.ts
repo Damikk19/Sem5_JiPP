@@ -2,7 +2,7 @@
 // window, document, matchMedia i localStorage są czytane tylko w efektach i zdarzeniach, nigdy w renderze:
 // strona renderuje się na serwerze i przy hydracji musi wyglądać tak samo jak tam.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { krokCyklu, ruchCyklu, startCyklu } from "@/lib/atrakcja";
+import { koniecDema, krokCyklu, ruchCyklu, startCyklu, type Faza } from "@/lib/atrakcja";
 import { doZapisu, harmonogram, KLUCZ, zagraj, zapamietany, type Rodzaj } from "@/lib/dzwiek";
 
 const bezZmian = () => () => {};
@@ -39,22 +39,26 @@ export function useWidoczna() {
   return widoczna;
 }
 
-// Cykl ekranu pokazowego (lib/atrakcja.ts). Kliknięcie, klawisz, powrót do karty i nowa gra (ruch)
-// od razu wracają do tabeli i liczą minutę od nowa. seria rośnie przy każdym pokazie.
+// Cykl ekranu pokazowego (lib/atrakcja.ts). Kliknięcie, klawisz, powrót do karty i nowa gra (ruch) w każdej fazie
+// od razu wracają do tabeli i liczą 30 s od nowa. Tak samo, kiedy pokaz znów jest możliwy (wejście na stronę rankingu,
+// powrót z innej podstrony, koniec ekranu rekordu, powrót połączenia): pokaz nie wskakuje w połowie rundy.
+// koniec: demo zgłasza przegraną bota. seria: numer rundy, z którego demo bierze ziarno partii.
 export function usePokaz(mozna: boolean) {
-  const [pokaz, setPokaz] = useState(false);
+  const [faza, setFaza] = useState<Faza>("czeka");
   const [seria, setSeria] = useState(0);
   const cykl = useRef(startCyklu(0));
+  // Przeliczenie fazy i timera po zmianie z zewnątrz (aktywność, koniec demo); null, kiedy pokazu nie ma
+  const przelicz = useRef<(() => void) | null>(null);
 
   const ruch = useCallback(() => {
     cykl.current = ruchCyklu(cykl.current, performance.now());
-    setPokaz(false);
+    setFaza("czeka");
+    przelicz.current?.();
   }, []);
 
-  // Zamontowanie strony rankingu (także powrót z innej podstrony): minuta liczy się od teraz.
-  // Ten efekt musi być przed efektem z timerem, bo efekty układu biegną w kolejności deklaracji.
-  useLayoutEffect(() => {
-    cykl.current = startCyklu(performance.now(), cykl.current.seria);
+  const koniec = useCallback(() => {
+    cykl.current = koniecDema(cykl.current, performance.now());
+    przelicz.current?.();
   }, []);
 
   useEffect(() => {
@@ -72,27 +76,29 @@ export function usePokaz(mozna: boolean) {
   }, [ruch]);
 
   // Przed narysowaniem: gdy warunki wracają (np. koniec ekranu rekordu), nie miga stary stan pokazu.
-  // Timer po aktywności może się obudzić za wcześnie, ale wtedy tylko przelicza fazę od nowa.
+  // Efekty układu biegną też przy powrocie z innej podstrony (Next.js chowa wtedy stronę zamiast ją odmontować).
   useLayoutEffect(() => {
     if (!mozna) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const plan = () => {
+      clearTimeout(timer);
       const { cykl: c, doZmiany } = krokCyklu(cykl.current, performance.now());
       cykl.current = c;
-      setPokaz(c.pokaz);
+      setFaza(c.faza);
       setSeria(c.seria);
       timer = setTimeout(plan, Math.ceil(doZmiany));
     };
+    cykl.current = startCyklu(performance.now(), cykl.current.seria);
+    przelicz.current = plan;
     plan();
     return () => {
       clearTimeout(timer);
-      // Po powrocie warunków (np. koniec ekranu rekordu) pokaz liczy się jako nowy
-      cykl.current = { ...cykl.current, pokaz: false };
-      setPokaz(false);
+      przelicz.current = null;
+      setFaza("czeka");
     };
   }, [mozna]);
 
-  return { pokaz: pokaz && mozna, seria, ruch };
+  return { faza: mozna ? faza : ("czeka" as Faza), seria, ruch, koniec };
 }
 
 // Dźwięk 8-bit, domyślnie wyłączony, wybór zapamiętany w localStorage. Przeglądarka pozwala grać dopiero

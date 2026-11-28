@@ -1,45 +1,62 @@
-// Ekran pokazowy jak na automacie: po minucie bez nowej gry i bez ruchu na stronie w miejscu tabeli
-// na zmianę leci demo gry (10 s) i wraca tabela (20 s).
+// Ekran pokazowy jak na automacie: po 30 s bez nowej gry i bez ruchu na stronie w miejscu tabeli gra bot,
+// a potem w kółko: GAME OVER, tabela HIGH SCORES przez 20 s i znowu demo.
+import { DEMO_MS } from "./demo";
 
 // Duży ekran (projektor, monitor). Musi się zgadzać z media query trybu TV w app/globals.css
 // (układ w dwóch kolumnach), bo pokaz zajmuje miejsce tabeli w prawej kolumnie.
 export const DUZY_EKRAN = "(min-width: 1250px) and (min-height: 760px)";
 export const OGRANICZONY_RUCH = "(prefers-reduced-motion: reduce)";
 
-export const PO_BEZCZYNNOSCI_MS = 60_000;
-export const POKAZ_MS = 10_000;
+export const PO_BEZCZYNNOSCI_MS = 30_000;
+export const GAME_OVER_MS = 2_500;
 export const TABELA_MS = 20_000;
 
-// Czy teraz widać pokaz i za ile ms to się zmieni. odAktywnosci: ms od ostatniej nowej gry,
-// kliknięcia, klawisza albo powrotu do karty.
-export function faza(odAktywnosci: number): { pokaz: boolean; doZmiany: number } {
-  const t = Math.max(0, odAktywnosci);
-  if (t < PO_BEZCZYNNOSCI_MS) return { pokaz: false, doZmiany: PO_BEZCZYNNOSCI_MS - t };
-  const wCyklu = (t - PO_BEZCZYNNOSCI_MS) % (POKAZ_MS + TABELA_MS);
-  if (wCyklu < POKAZ_MS) return { pokaz: true, doZmiany: POKAZ_MS - wCyklu };
-  return { pokaz: false, doZmiany: POKAZ_MS + TABELA_MS - wCyklu };
-}
+// czeka: tabela, zanim minie 30 s bez ruchu; demo: partia bota; koniec: miga GAME OVER; tabela: HIGH SCORES między rundami
+export type Faza = "czeka" | "demo" | "koniec" | "tabela";
 
-// Stan cyklu pokazu. od: chwila ostatniej aktywności albo wejścia na stronę rankingu (ms zegara
-// monotonicznego, performance.now). seria rośnie przy każdym nowym pokazie (demo leci wtedy dalej).
-export type Cykl = { od: number; pokaz: boolean; seria: number };
+// od: początek fazy (ms zegara monotonicznego, performance.now). seria: numer rundy demo, z którego bierze się
+// ziarno partii. Rośnie przy każdym demo i aktywność go nie zeruje, więc każdy pokaz to inna partia.
+export type Cykl = { faza: Faza; od: number; seria: number };
 
-// Zamontowanie strony rankingu: wejście albo powrót z innej podstrony (Next.js pokazuje wtedy zachowaną
-// stronę, ale zegar dokumentu liczy dalej). Minuta liczy się od tej chwili, nie od otwarcia karty.
+// Demo trwa najwyżej DEMO_MS, a wcześniej kończy je przegrana bota (koniecDema)
+const DLUGOSC: Record<Faza, number> = {
+  czeka: PO_BEZCZYNNOSCI_MS,
+  demo: DEMO_MS,
+  koniec: GAME_OVER_MS,
+  tabela: TABELA_MS,
+};
+const NASTEPNA: Record<Faza, Faza> = { czeka: "demo", demo: "koniec", koniec: "tabela", tabela: "demo" };
+
+// Strona rankingu zamontowana (także po powrocie z innej podstrony) albo pokaz znów możliwy: 30 s liczy się od teraz
 export function startCyklu(teraz: number, seria = 0): Cykl {
-  return { od: teraz, pokaz: false, seria };
+  return { faza: "czeka", od: teraz, seria };
 }
 
-// Nowa gra, kliknięcie, klawisz, powrót do karty: od razu tabela i minuta od nowa
+// Nowa gra, kliknięcie, klawisz, powrót do karty: w każdej fazie od razu tabela i 30 s od nowa
 export function ruchCyklu(c: Cykl, teraz: number): Cykl {
-  return { ...c, od: teraz, pokaz: false };
+  return startCyklu(teraz, c.seria);
 }
 
-// Co pokazać teraz i za ile ms sprawdzić znowu
+// Bot stracił ostatnie życie: od tej chwili GAME OVER. Poza demo (np. po limicie czasu albo po aktywności)
+// spóźniona wiadomość nic nie zmienia.
+export function koniecDema(c: Cykl, teraz: number): Cykl {
+  if (c.faza !== "demo") return c;
+  return { faza: "koniec", od: Math.min(teraz, c.od + DEMO_MS), seria: c.seria };
+}
+
+// Faza teraz i za ile ms sprawdzić znowu. Spóźniony timer przechodzi przez wszystkie fazy, które minęły.
 export function krokCyklu(c: Cykl, teraz: number): { cykl: Cykl; doZmiany: number } {
-  const f = faza(teraz - c.od);
-  const seria = f.pokaz && !c.pokaz ? c.seria + 1 : c.seria;
-  return { cykl: { od: c.od, pokaz: f.pokaz, seria }, doZmiany: f.doZmiany };
+  let k = c;
+  while (teraz - k.od >= DLUGOSC[k.faza]) {
+    const faza = NASTEPNA[k.faza];
+    k = { faza, od: k.od + DLUGOSC[k.faza], seria: faza === "demo" ? k.seria + 1 : k.seria };
+  }
+  return { cykl: k, doZmiany: k.od + DLUGOSC[k.faza] - teraz };
+}
+
+// Demo i GAME OVER zasłaniają tabelę, w pozostałych fazach widać tabelę
+export function widacPokaz(f: Faza) {
+  return f === "demo" || f === "koniec";
 }
 
 export type Warunki = {
