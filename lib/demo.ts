@@ -20,13 +20,15 @@ const POJAWIANIE = { start: 1600, min: 650, krok: 12 };
 // Po utracie życia ekran błyska, a gra stoi
 const BLYSK_KROKOW = 2;
 
-// Bot jak gracz w microbit/symulacja_tempa.py: po każdym ruchu chwilę czeka, a czasem się zagapi
-// i nie zdąży z kością, która dolatuje na dół
+// Bot jak gracz w microbit/symulacja_tempa.py: celuje w najniższą kość i po każdym ruchu chwilę czeka.
+// Nowej kości czasem nie zauważy i ta spada na dół, a im wyższy wynik, tym częściej (gracz, który przestaje
+// nadążać). Partia zaczyna się więc od celnej gry, a zwykle kończy przegraną przed limitem czasu
+// (rozkład długości: tests/demo.test.ts).
 const REAKCJA_MAX = 2;
-const SZANSA_ZAGAPIENIA = 0.03;
-const ZAGAPIENIE = { min: 15, max: 35 };
+const PRZEOCZENIE = { naPunkt: 0.09, max: 0.6 };
 
-export type Kosc = { x: number; y: number; ddr5: boolean; uszkodzona: boolean };
+// przeoczona: bot jej nie widzi i w nią nie celuje
+export type Kosc = { x: number; y: number; ddr5: boolean; uszkodzona: boolean; przeoczona: boolean };
 
 export type Demo = {
   // stan generatora liczb losowych
@@ -134,7 +136,7 @@ export function krok(s: Demo): Demo {
   if (czeka > 0) {
     czeka--;
   } else {
-    const cel = celBota(kosci, statek);
+    const cel = celBota(kosci.filter((k) => !k.przeoczona), statek);
     if (cel) {
       if (cel.x < statek) statek--;
       else if (cel.x > statek) statek++;
@@ -144,9 +146,6 @@ export function krok(s: Demo): Demo {
         trafienie();
       }
       czeka = Math.floor(losowa() * (REAKCJA_MAX + 1));
-    }
-    if (losowa() < SZANSA_ZAGAPIENIA) {
-      czeka = ZAGAPIENIE.min + Math.floor(losowa() * (ZAGAPIENIE.max - ZAGAPIENIE.min + 1));
     }
   }
 
@@ -182,8 +181,9 @@ export function krok(s: Demo): Demo {
     doPojawienia += tempoPojawiania;
     const x = Math.floor(losowa() * ROZMIAR);
     const ddr5 = Math.floor(losowa() * 100) < Math.min(40, wynik * 2);
+    const przeoczona = losowa() < Math.min(PRZEOCZENIE.max, PRZEOCZENIE.naPunkt * wynik);
     if (!kosci.some((k) => k.y === 0 && k.x === x)) {
-      kosci.push({ x, y: 0, ddr5, uszkodzona: false });
+      kosci.push({ x, y: 0, ddr5, uszkodzona: false, przeoczona });
       trafienie();
     }
   }

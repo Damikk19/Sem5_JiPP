@@ -21,6 +21,7 @@ import {
 
 // Demo gry na ekranie pokazowym (WF-19): zasady jak w microbit/main.ts, gra bot, jedna partia na rundę
 const LIMIT_KROKOW = DEMO_MS / KROK_MS;
+const RUND = 500;
 
 // Kolejne stany partii od nowej gry, najwyżej do limitu czasu demo
 function przebieg(ziarno: number, kroki = LIMIT_KROKOW) {
@@ -37,6 +38,7 @@ const kosc = (x: number, y: number, inne: Partial<Kosc> = {}): Kosc => ({
   y,
   ddr5: false,
   uszkodzona: false,
+  przeoczona: false,
   ...inne,
 });
 
@@ -46,6 +48,7 @@ function zlicz(stany: Demo[], co: (przed: Demo, po: Demo) => boolean) {
   for (let i = 1; i < stany.length; i++) if (co(stany[i - 1], stany[i])) n++;
   return n;
 }
+const uszkodzona = (s: Demo) => s.kosci.filter((k) => k.uszkodzona).length;
 
 describe("generator liczb losowych", () => {
   it("to samo ziarno daje te same liczby z [0, 1)", () => {
@@ -251,6 +254,60 @@ describe("bot", () => {
     expect(celBota([kosc(0, 2), kosc(3, 2)], 4)).toEqual(kosc(3, 2));
     expect(celBota([], 2)).toBeNull();
   });
+
+  // Bot gotowy do ruchu, jedna kość w kolumnie 4, statek w 0, nic nie spada ani się nie pojawia
+  const jedna = (przeoczona: boolean): Demo => ({
+    ...nowaGra(1),
+    statek: 0,
+    kosci: [kosc(4, 1, { przeoczona })],
+    doSpadania: 10_000,
+    doPojawienia: 10_000,
+  });
+
+  it("w przeoczoną kość nie celuje, w zauważoną tak", () => {
+    expect(krok(jedna(false)).statek).toBe(1);
+    expect(przewin(jedna(true), 30).statek).toBe(0);
+  });
+
+  it("przy wyniku 0 widzi każdą nową kość, przy wysokim wyniku części nie widzi, ale nie wszystkich", () => {
+    // Nowa kość pojawia się w tym kroku: bot czeka, nic nie spada
+    const nowe = (wynik: number) =>
+      Array.from({ length: 400 }, (_, i) => krok({ ...nowaGra(i + 1), wynik, czeka: 5, doPojawienia: 100 }).kosci[0]);
+    expect(nowe(0).every((k) => !k.przeoczona)).toBe(true);
+    const przeoczone = nowe(50).filter((k) => k.przeoczona).length / 400;
+    expect(przeoczone).toBeGreaterThan(0.3);
+    expect(przeoczone).toBeLessThan(0.8);
+  });
+});
+
+// Strojenie bota: rundy na prawdziwych ziarnach ze strony
+describe(`strojenie: ${RUND} rund demo`, () => {
+  const wszystkie = rundy(RUND);
+  const dlugosci = wszystkie.map((stany) => {
+    const koniec = stany.findIndex(koniecPartii);
+    return koniec >= 0 ? koniec * KROK_MS : DEMO_MS;
+  });
+
+  it("mediana długości 12–20 s, co najmniej 40% rund kończy przegrana przed limitem", () => {
+    const posortowane = [...dlugosci].sort((a, b) => a - b);
+    const mediana = (posortowane[RUND / 2 - 1] + posortowane[RUND / 2]) / 2;
+    expect(mediana).toBeGreaterThanOrEqual(12_000);
+    expect(mediana).toBeLessThanOrEqual(20_000);
+    expect(dlugosci.filter((d) => d < DEMO_MS).length / RUND).toBeGreaterThanOrEqual(0.4);
+  });
+
+  it("runda wygląda jak gra: strzały i trafienia w każdej, DDR5 w części, utrata życia z błyskiem", () => {
+    const strzaly = wszystkie.map((stany) => zlicz(stany, (a, b) => b.pocisk !== null && b.pocisk.y === ROZMIAR - 2 && a.pocisk === null));
+    const trafione = wszystkie.map((stany) => zlicz(stany, (a, b) => b.wynik > a.wynik));
+    const zDdr5 = wszystkie.filter((stany) => zlicz(stany, (a, b) => uszkodzona(b) > uszkodzona(a)) > 0).length;
+    const zeStrata = wszystkie.filter((stany) => stany.some((s) => s.blysk > 0)).length;
+    expect(Math.min(...strzaly)).toBeGreaterThan(0);
+    expect(Math.min(...trafione)).toBeGreaterThan(0);
+    expect(zDdr5 / RUND).toBeGreaterThan(0.25);
+    expect(zeStrata / RUND).toBeGreaterThan(0.9);
+    // Nic nie kończy się od razu: widz zdąży zobaczyć grę
+    expect(Math.min(...dlugosci)).toBeGreaterThanOrEqual(8_000);
+  });
 });
 
 describe("obraz na matrycy", () => {
@@ -270,6 +327,11 @@ describe("obraz na matrycy", () => {
     expect(diody[2 * 5 + 1]).toBe(255);
     expect(diody[4 * 5 + 1]).toBe(90);
     expect(diody.filter((j) => j > 0)).toHaveLength(5);
+  });
+
+  it("przeoczona kość świeci tak samo jak każda inna", () => {
+    const s: Demo = { ...nowaGra(1), kosci: [kosc(0, 0, { przeoczona: true }), kosc(1, 0, { ddr5: true, przeoczona: true })] };
+    expect(obraz(s).slice(0, 2)).toEqual([JASNOSC.ddr4, JASNOSC.ddr5]);
   });
 
   it("poziomy świecenia na stronie rozróżniają DDR4, uszkodzoną DDR5, DDR5 i pełną jasność", () => {
