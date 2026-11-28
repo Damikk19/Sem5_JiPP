@@ -21,12 +21,12 @@
     0.25em 0 var(--background), -0.25em 0 var(--background), 0 0.25em var(--background), 0 -0.25em var(--background),
     0.25em 0.25em var(--background), -0.25em 0.25em var(--background), 0.25em -0.25em var(--background),
     -0.25em -0.25em var(--background);
-  /* To samo bez przesunięć w lewo, dla napisów ucinanych wielokropkiem: wielokropek jest rysowany osobno, po tekście,
-     więc jego cienie w lewo zamalowałyby ostatnią kolumnę pikseli litery przed nim */
-  --halo-bez-lewej:
-    0.125em 0 var(--background), 0 0.125em var(--background), 0 -0.125em var(--background),
-    0.25em 0 var(--background), 0 0.25em var(--background), 0 -0.25em var(--background),
-    0.25em 0.25em var(--background), 0.25em -0.25em var(--background);
+  /* Ta sama obwódka jako filtr całego elementu, dla napisów ucinanych wielokropkiem: wielokropek jest rysowany osobno,
+     po tekście, więc jego cienie zamalowałyby ostatnią kolumnę pikseli litery przed nim. Filtr rysuje obwódkę pod całą
+     treścią elementu naraz (z poświatą). Kolejne przesunięcia o 1/8 em składają się w obwódkę 1/4 em dookoła. */
+  --halo-filtr:
+    drop-shadow(0.125em 0 0 #000) drop-shadow(-0.125em 0 0 #000) drop-shadow(0 0.125em 0 #000) drop-shadow(0 -0.125em 0 #000)
+    drop-shadow(0.125em 0 0 #000) drop-shadow(-0.125em 0 0 #000) drop-shadow(0 0.125em 0 #000) drop-shadow(0 -0.125em 0 #000);
 }
 
 @theme inline {
@@ -210,7 +210,8 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 0 6px currentColor, var(--halo-bez-lewej);
+  text-shadow: 0 0 6px currentColor;
+  filter: var(--halo-filtr);
 }
 
 .tabela {
@@ -254,9 +255,10 @@ body {
 .wyniki .score { width: 35%; text-align: center; }
 .wyniki .name { width: 40%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Długi nick z wielokropkiem: obwódka bez przesunięć w lewo (patrz --halo-bez-lewej), poświata jak w całym wierszu */
+/* Długi nick z wielokropkiem: obwódka jako filtr całej komórki (patrz --halo-filtr), poświata jak w całym wierszu */
 .wyniki td.name {
-  text-shadow: 0 0 6px currentColor, var(--halo-bez-lewej);
+  text-shadow: 0 0 6px currentColor;
+  filter: var(--halo-filtr);
 }
 
 .wyniki tr.pusty td {
@@ -752,10 +754,20 @@ body {
   .hud .wartosc.miga-nowy {
     /* Czarna obwódka na jasnym podświetleniu byłaby widoczna: tu sama poświata */
     text-shadow: 0 0 6px currentColor;
+    filter: none;
   }
 
   .miga-nowy {
     background: rgb(255 255 255 / 0.14);
+  }
+}
+
+/* Obwódkę z cieni tekstu wymuszone kolory zdejmują same, a obwódkę-filtr trzeba zdjąć osobno (na jasnym tle byłaby
+   czarną ramką); przy wysokim kontraście nie ma gwiazd, więc i ona jest zbędna */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .hud .wartosc,
+  .wyniki td.name {
+    filter: none;
   }
 }
 
