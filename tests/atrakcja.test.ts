@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   DUZY_EKRAN,
+  GAME_OVER_MS,
   koniecDema,
   krokCyklu,
   moznaPokazac,
@@ -16,6 +17,8 @@ import {
 // Ekran pokazowy (WF-19): po 30 s bez ruchu demo, które kończy przegrana bota albo limit 20 s,
 // potem GAME OVER, 20 s tabeli i znowu demo, w kółko
 const S = 1_000;
+// GAME OVER ma trwać ok. 2–3 s (osobny test), więc granice za nim liczą się od stałej, a nie od 2,5 s
+const GO = GAME_OVER_MS;
 const teraz = (c: Cykl, t: number) => krokCyklu(c, t);
 const faza = (c: Cykl, t: number) => krokCyklu(c, t).cykl.faza;
 // Stan cyklu w chwili t od wejścia na stronę w chwili 0, bez aktywności i bez przegranej bota
@@ -43,21 +46,24 @@ describe("start: 30 s bez ruchu", () => {
 describe("koniec demo", () => {
   const demo = od0(30 * S);
 
-  it("przegrana bota: GAME OVER od tej chwili przez 2,5 s, potem 20 s tabeli i demo kolejnej rundy", () => {
-    const koniec = koniecDema(demo, 42_300);
-    expect(koniec).toEqual({ faza: "koniec", od: 42_300, seria: 1 });
-    expect(teraz(koniec, 42_300).doZmiany).toBe(2_500);
-    expect(faza(koniec, 44_800 - 1)).toBe("koniec");
-    expect(teraz(koniec, 44_800)).toEqual({ cykl: { faza: "tabela", od: 44_800, seria: 1 }, doZmiany: 20 * S });
-    expect(faza(koniec, 64_800 - 1)).toBe("tabela");
-    expect(teraz(koniec, 64_800)).toEqual({ cykl: { faza: "demo", od: 64_800, seria: 2 }, doZmiany: 20 * S });
+  it("przegrana bota: GAME OVER od tej chwili, potem 20 s tabeli i demo kolejnej rundy", () => {
+    const przegrana = 42_300;
+    const tabela = przegrana + GO;
+    const koniec = koniecDema(demo, przegrana);
+    expect(koniec).toEqual({ faza: "koniec", od: przegrana, seria: 1 });
+    expect(teraz(koniec, przegrana).doZmiany).toBe(GO);
+    expect(faza(koniec, tabela - 1)).toBe("koniec");
+    expect(teraz(koniec, tabela)).toEqual({ cykl: { faza: "tabela", od: tabela, seria: 1 }, doZmiany: 20 * S });
+    expect(faza(koniec, tabela + 20 * S - 1)).toBe("tabela");
+    expect(teraz(koniec, tabela + 20 * S)).toEqual({ cykl: { faza: "demo", od: tabela + 20 * S, seria: 2 }, doZmiany: 20 * S });
   });
 
   it("bez przegranej demo kończy limit 20 s, potem tak samo GAME OVER i tabela", () => {
     expect(teraz(demo, 50 * S - 1)).toEqual({ cykl: demo, doZmiany: 1 });
-    expect(teraz(demo, 50 * S)).toEqual({ cykl: { faza: "koniec", od: 50 * S, seria: 1 }, doZmiany: 2_500 });
-    expect(teraz(demo, 52_500).cykl).toEqual({ faza: "tabela", od: 52_500, seria: 1 });
-    expect(teraz(demo, 72_500).cykl).toEqual({ faza: "demo", od: 72_500, seria: 2 });
+    expect(teraz(demo, 50 * S)).toEqual({ cykl: { faza: "koniec", od: 50 * S, seria: 1 }, doZmiany: GO });
+    expect(teraz(demo, 50 * S + GO - 1).cykl.faza).toBe("koniec");
+    expect(teraz(demo, 50 * S + GO).cykl).toEqual({ faza: "tabela", od: 50 * S + GO, seria: 1 });
+    expect(teraz(demo, 70 * S + GO).cykl).toEqual({ faza: "demo", od: 70 * S + GO, seria: 2 });
   });
 
   it("GAME OVER trwa 2–3 s", () => {
@@ -74,13 +80,14 @@ describe("koniec demo", () => {
     for (const t of [10 * S, 51 * S, 60 * S]) {
       const c = od0(t);
       expect(c.faza).not.toBe("demo");
-      expect(koniecDema(c, t)).toBe(c);
+      expect(koniecDema(c, t)).toEqual(c);
     }
   });
 
   it("spóźniony timer przechodzi przez wszystkie fazy, które minęły", () => {
-    // 30 s czekania, 20 s demo, 2,5 s GAME OVER, 20 s tabeli i 5 s drugiego demo
-    expect(teraz(startCyklu(0), 77_500)).toEqual({ cykl: { faza: "demo", od: 72_500, seria: 2 }, doZmiany: 15 * S });
+    // 30 s czekania, 20 s demo, GAME OVER, 20 s tabeli i 5 s drugiego demo
+    const drugieDemo = 70 * S + GO;
+    expect(teraz(startCyklu(0), drugieDemo + 5 * S)).toEqual({ cykl: { faza: "demo", od: drugieDemo, seria: 2 }, doZmiany: 15 * S });
   });
 });
 
@@ -106,14 +113,14 @@ describe("aktywność w każdej fazie: od razu tabela i 30 s od nowa", () => {
     // klik w 25 s: w 30 s bez kliku byłoby demo
     expect(faza(startCyklu(0), 30 * S)).toBe("demo");
     expect(faza(ruchCyklu(od0(25 * S), 25 * S), 30 * S)).toBe("czeka");
-    // klik w tabeli między rundami (60 s): w 72,5 s bez kliku byłoby demo
-    expect(faza(startCyklu(0), 72_500)).toBe("demo");
-    expect(faza(ruchCyklu(od0(60 * S), 60 * S), 72_500)).toBe("czeka");
+    // klik w tabeli między rundami (60 s): na początku drugiego demo bez kliku byłoby demo
+    expect(faza(startCyklu(0), 70 * S + GO)).toBe("demo");
+    expect(faza(ruchCyklu(od0(60 * S), 60 * S), 70 * S + GO)).toBe("czeka");
   });
 
   it("przegrana zgłoszona tuż po aktywności nie włącza GAME OVER", () => {
     const po = ruchCyklu(od0(35 * S), 35 * S);
-    expect(koniecDema(po, 35 * S)).toBe(po);
+    expect(koniecDema(po, 35 * S)).toEqual(po);
   });
 });
 
@@ -137,8 +144,8 @@ describe("kolejne rundy", () => {
       ["tabela", 2],
       ["demo", 3],
     ]);
-    // 30 s, potem rundy po 12 + 2,5 + 20 s
-    expect(c.seria).toBe(1 + Math.floor((200 - 30) / 34.5));
+    // 30 s, potem rundy: 12 s demo, GAME OVER, 20 s tabeli
+    expect(c.seria).toBe(1 + Math.floor((200 * S - 30 * S) / (12 * S + GO + 20 * S)));
   });
 
   it("czas do zmiany zawsze prowadzi do następnej fazy", () => {
