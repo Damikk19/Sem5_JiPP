@@ -60,8 +60,9 @@ body {
 }
 
 /* Gwiazdy pod treścią strony rankingu (app/gwiazdy.tsx): nad tłem strony, pod wszystkim innym. Warstwa jest o kafel
-   wyższa od ekranu i jedzie w dół o cały kafel skokami po kilka pikseli (steps), więc gwiazdy stoją zawsze na całych
-   pikselach CSS (ostre przy skali ekranu 1 i 2), a koniec okrążenia wygląda dokładnie jak początek. Ruch tylko na dużym ekranie (niżej). */
+   wyższa od ekranu i jedzie w dół o cały kafel po 1 pikselu (steps z krokiem na każdy piksel), więc gwiazdy stoją
+   zawsze na całych pikselach CSS (ostre przy skali ekranu 1 i 2), a koniec okrążenia wygląda dokładnie jak początek.
+   Ruch tylko na dużym ekranie (niżej). */
 .gwiazdy {
   position: fixed;
   inset: 0;

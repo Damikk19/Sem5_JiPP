@@ -3,24 +3,28 @@
 // z generatora z ziarnem, więc serwer i przeglądarka rysują to samo, a strona wygląda tak samo przy każdym wejściu.
 import { losuj } from "./demo";
 
-// Wszystkie warstwy przesuwają się w tej samej chwili, co 125 ms, każda o swój krok w pikselach:
-// ekran zmienia się najwyżej 8 razy na sekundę, a gwiazdy stoją zawsze na całych pikselach CSS (przy skali ekranu 1 i 2
-// także na całych pikselach ekranu, więc są ostre)
-export const TAKT_MS = 125;
+// Każda warstwa przesuwa się zawsze o 1 piksel CSS, tylko co inny czas: przy 60 Hz bliższa co klatkę, środkowa
+// co 2, dalsza co 4 klatki (przy 120 Hz co 2, 4 i 8). Gwiazdy stoją więc zawsze na całych pikselach CSS (przy skali
+// ekranu 1 i 2 także na całych pikselach ekranu, więc są ostre), a ruch nie skacze o kilka pikseli naraz.
+// Przeglądarka liczy położenie z czasu klatki. Gdyby przesunięcie wypadało w samej chwili klatki (krok bliższej
+// warstwy to dokładnie jedna klatka 60 Hz), drobne różnice w czasie klatek dawałyby na zmianę 0 i 2 piksele.
+// Animacja zaczyna się więc o pół klatki 120 Hz wcześniej: każde przesunięcie wypada w połowie między klatkami
+// 120 Hz, a przy 60 Hz co najmniej ćwierć klatki od każdej z nich.
+export const FAZA_MS = 1000 / 240;
 
 export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string };
-export type Warstwa = { kafel: number; krok: number; gwiazdy: Gwiazda[] };
+export type Warstwa = { kafel: number; predkosc: number; gwiazdy: Gwiazda[] };
 
-type Opis = { kafel: number; krok: number; ile: number; rozmiary: number[]; jasnosc: [number, number] };
+type Opis = { kafel: number; predkosc: number; ile: number; rozmiary: number[]; jasnosc: [number, number] };
 
-// Od najdalszej: mniejsze i ciemniejsze gwiazdy jadą wolniej. Kafel to wielokrotność kroku, więc po przejechaniu
-// całego kafla warstwa wygląda dokładnie jak na początku i pętla nie skacze. Gęstość jak na makiecie
+// Od najdalszej: mniejsze i ciemniejsze gwiazdy jadą wolniej (piksele CSS na sekundę). Kafel to całe piksele, więc
+// po przejechaniu całego kafla warstwa wygląda dokładnie jak na początku i pętla nie skacze. Gęstość jak na makiecie
 // (ok. 125 gwiazd na milion pikseli, czyli ok. 260 na ekranie 1920×1080). Jasność najwyżej połowa pełnego koloru:
 // gwiazdy nie mogą konkurować z napisami.
 export const OPISY: Opis[] = [
-  { kafel: 512, krok: 1, ile: 18, rozmiary: [2], jasnosc: [0.18, 0.3] },
-  { kafel: 640, krok: 2, ile: 15, rozmiary: [2, 3], jasnosc: [0.25, 0.38] },
-  { kafel: 768, krok: 3, ile: 12, rozmiary: [3, 4], jasnosc: [0.32, 0.45] },
+  { kafel: 512, predkosc: 15, ile: 18, rozmiary: [2], jasnosc: [0.18, 0.3] },
+  { kafel: 640, predkosc: 30, ile: 15, rozmiary: [2, 3], jasnosc: [0.25, 0.38] },
+  { kafel: 768, predkosc: 60, ile: 12, rozmiary: [3, 4], jasnosc: [0.32, 0.45] },
 ];
 
 // Głównie przygaszona biel, trochę czerwieni diod i żółci (kolory ze strony), jak na makiecie
@@ -55,7 +59,7 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
     los = n;
     return x;
   };
-  return OPISY.map(({ kafel, krok, ile, rozmiary, jasnosc }) => {
+  return OPISY.map(({ kafel, predkosc, ile, rozmiary, jasnosc }) => {
     const gwiazdy: Gwiazda[] = [];
     for (let proba = 0; gwiazdy.length < ile && proba < ile * 50; proba++) {
       const rozmiar = rozmiary[Math.floor(nast() * rozmiary.length)];
@@ -67,7 +71,7 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
       if (gwiazdy.some((g) => Math.max(odleglosc(g.x, x, kafel), odleglosc(g.y, y, kafel)) < ODSTEP)) continue;
       gwiazdy.push({ x, y, rozmiar, kolor: k });
     }
-    return { kafel, krok, gwiazdy };
+    return { kafel, predkosc, gwiazdy };
   });
 }
 
@@ -78,8 +82,8 @@ export function obrazWarstwy(w: Warstwa) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-// Jedno okrążenie warstwy: o cały kafel w dół, krok po kroku co TAKT_MS
+// Jedno okrążenie warstwy: o cały kafel w dół, po 1 pikselu co krokMs
 export function ruchWarstwy(w: Warstwa) {
-  const kroki = w.kafel / w.krok;
-  return { kroki, czasMs: kroki * TAKT_MS, pikseleNaSekunde: (w.krok * 1000) / TAKT_MS };
+  const krokMs = 1000 / w.predkosc;
+  return { kroki: w.kafel, krokMs, czasMs: w.kafel * krokMs };
 }

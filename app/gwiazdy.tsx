@@ -1,10 +1,11 @@
 "use client";
 
 // Gwiazdy pod treścią strony rankingu (lib/gwiazdy.ts). Ruch to animacja CSS samego przesunięcia (transform) gotowych
-// warstw, więc przeglądarka nie rysuje ich od nowa i nie przelicza układu strony. Kiedy jedzie, a kiedy stoi, decyduje
-// CSS (tylko duży ekran i bez ograniczonego ruchu); tutaj tylko zatrzymanie, gdy karta jest w tle.
+// warstw, więc liczy ją kompozytor: przeglądarka nie rysuje gwiazd od nowa, nie przelicza układu strony, a zajęty kod
+// strony (pokaz, React) nie szarpie ruchu. Kiedy jedzie, a kiedy stoi, decyduje CSS (tylko duży ekran i bez
+// ograniczonego ruchu); tutaj tylko zatrzymanie, gdy karta jest w tle.
 import type { CSSProperties } from "react";
-import { obrazWarstwy, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
+import { FAZA_MS, obrazWarstwy, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
 import { useWidoczna } from "./przegladarka";
 
 const WARSTWY = warstwyGwiazd().map((w) => {
@@ -14,6 +15,7 @@ const WARSTWY = warstwyGwiazd().map((w) => {
     backgroundSize: `${w.kafel}px ${w.kafel}px`,
     animationDuration: `${czasMs}ms`,
     animationTimingFunction: `steps(${kroki})`,
+    animationDelay: `${-FAZA_MS}ms`,
     "--kafel": `${w.kafel}px`,
   } as CSSProperties;
 });

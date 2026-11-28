@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DUZY_EKRAN } from "@/lib/atrakcja";
-import { OPISY, obrazWarstwy, ruchWarstwy, TAKT_MS, warstwyGwiazd } from "@/lib/gwiazdy";
+import { losuj } from "@/lib/demo";
+import { FAZA_MS, OPISY, obrazWarstwy, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
 
-// Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, pętla bez skoku, dalsze wolniej
+// Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek, pętla bez skoku,
+// dalsze wolniej
 
 // Nagłówki bloków (@media, selektor), w których stoi każda deklaracja CSS pasująca do wzorca
 function otoczenie(css: string, wzor: RegExp) {
@@ -96,23 +98,66 @@ describe("układ gwiazd", () => {
   });
 });
 
+// Położenie warstwy (piksele w dół) w chwili klatki t (ms od startu animacji), liczone tak jak przeglądarka liczy
+// animację steps(kroki) o czasie czasMs zaczętą z opóźnieniem -faza
+function polozenie(w: Warstwa, t: number, faza = FAZA_MS) {
+  const { kroki, czasMs } = ruchWarstwy(w);
+  return Math.floor((((t + faza) % czasMs) / czasMs) * kroki) * (w.kafel / kroki);
+}
+
+// Przesunięcia między kolejnymi klatkami odświeżania hz przez ms: każda klatka przychodzi do ±drganie ms
+// od swojej równej chwili (stałe pseudolosowe odchylenia, więc test zawsze liczy to samo)
+function skoki(w: Warstwa, hz: number, ms: number, drganie: number, faza = FAZA_MS) {
+  let los = 7;
+  const t = Array.from({ length: Math.floor((ms * hz) / 1000) }, (_, k) => {
+    const [x, n] = losuj(los);
+    los = n;
+    return (k * 1000) / hz + (x * 2 - 1) * drganie;
+  });
+  const y = t.map((tk) => polozenie(w, Math.max(0, tk), faza));
+  return y.slice(1).map((v, k) => (((v - y[k]) % w.kafel) + w.kafel) % w.kafel);
+}
+
+// Co ile klatek warstwa przesuwa się o piksel (odstępy między kolejnymi przesunięciami)
+function odstepy(d: number[]) {
+  const ruchy = d.flatMap((v, k) => (v > 0 ? [k] : []));
+  return new Set(ruchy.slice(1).map((k, i) => k - ruchy[i]));
+}
+
 describe("ruch warstw", () => {
-  it("okrążenie to cały kafel w całych krokach, więc koniec pętli wygląda jak początek", () => {
+  it("okrążenie to cały kafel po 1 pikselu, więc koniec pętli wygląda jak początek", () => {
     for (const w of warstwy) {
       const { kroki, czasMs } = ruchWarstwy(w);
-      expect(Number.isInteger(kroki)).toBe(true);
-      expect(kroki * w.krok).toBe(w.kafel);
-      expect(czasMs).toBe(kroki * TAKT_MS);
+      expect(kroki).toBe(w.kafel);
+      expect((czasMs * w.predkosc) / 1000).toBeCloseTo(w.kafel, 9);
+      // Ostatnia klatka okrążenia stoi piksel przed początkiem kolejnego (kafel się powtarza)
+      expect(polozenie(w, czasMs - FAZA_MS - 1)).toBe(w.kafel - 1);
+      expect(polozenie(w, czasMs - FAZA_MS + 1)).toBe(0);
     }
   });
 
-  it("wszystkie warstwy skaczą w tym samym takcie, dalsze wolniej (paralaksa), powoli", () => {
-    const predkosci = warstwy.map((w) => ruchWarstwy(w).pikseleNaSekunde);
-    expect(predkosci[0]).toBeLessThan(predkosci[1]);
-    expect(predkosci[1]).toBeLessThan(predkosci[2]);
-    // Najszybsza warstwa przejeżdża ekran 1080 px w więcej niż pół minuty
-    expect(1080 / predkosci[2]).toBeGreaterThan(30);
-    for (const w of warstwy) expect(ruchWarstwy(w).czasMs / ruchWarstwy(w).kroki).toBe(TAKT_MS);
+  it("15, 30 i 60 px/s: dalsze wolniej (paralaksa), piksel co 4, 2 i 1 klatkę przy 60 Hz", () => {
+    expect(warstwy.map((w) => w.predkosc)).toEqual([15, 30, 60]);
+    expect(warstwy.map((w) => 60 / w.predkosc)).toEqual([4, 2, 1]);
+  });
+
+  it("przy 60 i 120 Hz każda warstwa jedzie po 1 px w równym rytmie, także przy nierównych klatkach (±1 ms)", () => {
+    for (const hz of [60, 120]) {
+      for (const w of warstwy) {
+        const d = skoki(w, hz, 40_000, 1);
+        expect(new Set(d)).toEqual(new Set([0, 1].slice(hz / w.predkosc === 1 ? 1 : 0)));
+        // Zawsze tyle samo klatek między przesunięciami: 4/2/1 przy 60 Hz, 8/4/2 przy 120 Hz
+        expect(odstepy(d)).toEqual(new Set([hz / w.predkosc]));
+        // Prędkość: piksele na sekundę
+        expect(d.reduce((s, v) => s + v, 0) / ((d.length / hz) * w.predkosc)).toBeCloseTo(1, 2);
+      }
+    }
+  });
+
+  it("bez przesunięcia fazy te same nierówne klatki dają skoki o 0 i 2 px", () => {
+    const bliska = warstwy[2];
+    expect(new Set(skoki(bliska, 60, 10_000, 1, 0))).toEqual(new Set([0, 1, 2]));
+    expect(odstepy(skoki(warstwy[0], 120, 10_000, 1, 0)).size).toBeGreaterThan(1);
   });
 });
 
