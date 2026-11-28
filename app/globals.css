@@ -462,8 +462,9 @@ body::after {
   .sterowanie { grid-area: sterowanie; }
   .stopka { grid-area: stopka; }
 
+  /* Ekran rekordu (poza powiększeniem): wielka litera nie mniejsza niż przed zmianą fontu (tytuł 30 px, gracz 25 px) */
   .rekord-tytul { font-size: 48px; }
-  .rekord-gracz { font-size: 32px; }
+  .rekord-gracz { font-size: 40px; }
 }
 
 @media (min-width: 1500px) and (min-height: 960px) {
@@ -473,7 +474,8 @@ body::after {
 @media (min-width: 1800px) and (min-height: 1050px) {
   .ekran { --zoom: 1.5; }
 
-  .rekord-tytul { font-size: 64px; }
+  /* Tytuł 45 px wielkiej litery (przed zmianą fontu 42 px), gracz 30 px */
+  .rekord-tytul { font-size: 72px; }
   .rekord-gracz { font-size: 48px; }
 }
 
