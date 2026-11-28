@@ -33,6 +33,10 @@ export default function Home() {
 
       {/* Tło tylko na stronie rankingu: w opisie API nic nie rusza się pod tekstem */}
       <Gwiazdy />
+      {/* Napis z automatu (monet tu nie ma, to dekoracja), tylko na dużym ekranie */}
+      <p className="kredyt" aria-hidden>
+        CREDIT 00
+      </p>
     </TestPamieci>
   );
 }

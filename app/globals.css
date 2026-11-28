@@ -491,10 +491,39 @@ body {
   50% { opacity: 0; }
 }
 
+/* INSERT COIN i GRAJ NA MICRO:BICIE w jednym miejscu, na zmianę co 1,2 s: każdy napis świeci 0,84 s i gaśnie
+   (rytm zwykłej zachęty), więc nigdy nie widać dwóch naraz */
 .demo-zacheta {
+  display: grid;
+  justify-items: center;
   font-size: 24px;
   color: var(--yellow);
-  animation: zacheta 1.2s steps(1) infinite;
+}
+
+.demo-zacheta > span {
+  grid-area: 1 / 1;
+}
+
+.demo-moneta {
+  color: var(--foreground);
+  animation: moneta 2.4s steps(1) infinite;
+}
+
+.demo-graj {
+  animation: graj 2.4s steps(1) infinite;
+}
+
+@keyframes moneta {
+  0% { opacity: 1; }
+  35% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes graj {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  85% { opacity: 0; }
+  100% { opacity: 0; }
 }
 
 .demo-punkty {
@@ -517,6 +546,13 @@ body {
 
 @keyframes zacheta {
   70% { opacity: 0; }
+}
+
+/* CREDIT 00 jak na automacie: tylko duży ekran (niżej), w lewym dolnym rogu ekranu, poza powiększeniem trybu TV.
+   Lewa kolumna jest wyśrodkowana w pionie i przy każdym powiększeniu kończy się dużo wyżej, a tabela i pokaz są
+   w prawej kolumnie, więc róg jest zawsze wolny. */
+.kredyt {
+  display: none;
 }
 
 .sterowanie {
@@ -603,6 +639,24 @@ body {
   .test-tytul { font-size: 48px; }
 }
 
+/* Ten sam warunek co tryb TV */
+@media (min-width: 1250px) and (min-height: 760px) {
+  .kredyt {
+    display: block;
+    position: fixed;
+    left: 24px;
+    bottom: 16px;
+    margin: 0;
+    font-family: var(--font-pixel), monospace;
+    font-size: 16px;
+    line-height: 1.5;
+    word-spacing: 0.25em;
+    -webkit-font-smoothing: none;
+    color: var(--foreground);
+    text-shadow: var(--halo);
+  }
+}
+
 /* Gwiazdy jadą tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją.
    Każda warstwa na osobnej warstwie kompozytora, przesuwana bez rysowania od nowa. */
 @media (min-width: 1250px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
@@ -641,9 +695,14 @@ body {
   .miga-nowy,
   .zacheta,
   .rekord-tytul,
-  .demo-zacheta,
+  .demo-graj,
   .demo-koniec p {
     animation: none;
+  }
+
+  /* Bez migania zostaje sama zachęta (pokazu i tak wtedy nie ma) */
+  .demo-moneta {
+    display: none;
   }
 
   /* Bez migania nowy wynik jest podświetlony, dopóki strona nie pobierze kolejnych danych
