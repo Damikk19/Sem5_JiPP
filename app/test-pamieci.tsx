@@ -5,10 +5,10 @@
 // aria-hidden i nie ma nic, co bierze fokus). Klik albo klawisz pomija test, nowa gra z API kończy go od razu
 // (ekran rekordu ma pierwszeństwo). Do końca testu pokaz nie startuje, więc 30 s bezczynności liczy się od jego końca.
 // Na serwerze test jest zawsze w HTML (pierwsza linia), a w przeglądarce przed pierwszym rysowaniem zapada decyzja,
-// czy go pokazać; przy kolejnym wejściu w tej samej karcie chowa go wcześniej skrypt w HTML.
+// czy go pokazać; przy kolejnym wejściu w tej samej karcie chowa go wcześniej skrypt w <head> (app/layout.tsx).
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OGRANICZONY_RUCH } from "@/lib/atrakcja";
-import { KLUCZ_TESTU, linieTestu, nastepnaZmiana, pokazacTest, SKRYPT_TESTU, TEST_MS, ZAPIS_TESTU } from "@/lib/test-pamieci";
+import { KLUCZ_TESTU, linieTestu, nastepnaZmiana, pokazacTest, TEST_MS, ZAPIS_TESTU } from "@/lib/test-pamieci";
 
 type Test = {
   // test widać albo decyzja jeszcze nie zapadła
@@ -91,28 +91,24 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
 
   return (
     <TestKontekst.Provider value={wartosc}>
-      {/* Przed stroną w HTML: przeglądarka, która narysuje coś w trakcie wczytywania, narysuje już test */}
+      {/* Przed stroną w HTML: przeglądarka, która narysuje coś w trakcie wczytywania, narysuje już test.
+          Klik w test kończy go i nie trafia w nic pod spodem. */}
       {trwa && (
-        <>
-          {/* Wykonuje się tylko z HTML z serwera; dodany później przez React nic nie robi */}
-          <script>{SKRYPT_TESTU}</script>
-          {/* Klik w test kończy go i nie trafia w nic pod spodem */}
-          <div className="test-pamieci" aria-hidden onClick={zakoncz}>
-            <div className="test-linie">
-              {linieTestu(t, lacze).map((l, i) => (
-                <p key={l.tekst} className={[i === 0 && "test-tytul swieci", !l.widac && "ukryta"].filter(Boolean).join(" ") || undefined}>
-                  {l.tekst}
-                  {l.kropki && (
-                    <>
-                      {" ..."}
-                      <span className={l.ok ? "test-ok" : "test-ok ukryta"}> OK</span>
-                    </>
-                  )}
-                </p>
-              ))}
-            </div>
+        <div className="test-pamieci" aria-hidden onClick={zakoncz}>
+          <div className="test-linie">
+            {linieTestu(t, lacze).map((l, i) => (
+              <p key={l.tekst} className={[i === 0 && "test-tytul swieci", !l.widac && "ukryta"].filter(Boolean).join(" ") || undefined}>
+                {l.tekst}
+                {l.kropki && (
+                  <>
+                    {" ..."}
+                    <span className={l.ok ? "test-ok" : "test-ok ukryta"}> OK</span>
+                  </>
+                )}
+              </p>
+            ))}
           </div>
-        </>
+        </div>
       )}
       {children}
     </TestKontekst.Provider>

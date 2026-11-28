@@ -49,7 +49,7 @@ export function pokazacTest({ zapis, pokazany, ograniczonyRuch }: Decyzja) {
   return !ograniczonyRuch && !pokazany && zapis !== ZAPIS_TESTU;
 }
 
-// Skrypt w HTML strony, przed warstwą testu: przy kolejnym wejściu w tej samej karcie chowa test, zanim strona
+// Skrypt w <head> strony (app/layout.tsx): przy kolejnym wejściu w tej samej karcie chowa test, zanim strona
 // się narysuje (inaczej przez chwilę przed uruchomieniem kodu strony byłoby widać czarny ekran testu).
 export const SKRYPT_TESTU =
   `try{if(sessionStorage.getItem(${JSON.stringify(KLUCZ_TESTU)})===${JSON.stringify(ZAPIS_TESTU)}){` +

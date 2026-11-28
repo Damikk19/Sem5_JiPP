@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Tiny5 } from "next/font/google";
 import { OPEN_GRAPH, OPIS, TYTUL } from "@/lib/metadata";
+import { SKRYPT_TESTU } from "@/lib/test-pamieci";
 import "./globals.css";
 import Kineskop from "./kineskop";
 
@@ -22,6 +23,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pl" className={`${pixel.variable} h-full antialiased`}>
+      <head>
+        {/* Przy kolejnym wejściu w tej samej karcie chowa test pamięci (app/test-pamieci.tsx), zanim strona się narysuje.
+            W głównym układzie, bo ten React tylko hydratuje: skrypt nigdy nie jest renderowany w przeglądarce. */}
+        <script>{SKRYPT_TESTU}</script>
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <Kineskop />
