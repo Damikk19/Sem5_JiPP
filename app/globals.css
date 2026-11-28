@@ -361,6 +361,66 @@ body {
   .rekord-tytul { font-size: 32px; }
 }
 
+/* ---------- Test pamięci przy wejściu (app/test-pamieci.tsx) ---------- */
+/* Cały ekran nad stroną, poza powiększeniem trybu TV, pod kineskopem. Linie do lewej, blok na środku ekranu, rozmiary
+   z wielokrotności 8 px jak na ekranie rekordu. Gdyby kod strony się nie uruchomił, test i tak znika po 5 s. */
+.test-pamieci {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--background);
+  font-family: var(--font-pixel), monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  word-spacing: 0.25em;
+  -webkit-font-smoothing: none;
+  color: var(--foreground);
+  cursor: pointer;
+  animation: test-pamieci-zapas 0s 5s forwards;
+}
+
+@keyframes test-pamieci-zapas {
+  to { visibility: hidden; }
+}
+
+.test-linie {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.test-linie p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.test-linie .ukryta {
+  visibility: hidden;
+}
+
+.test-tytul {
+  font-size: 24px;
+  letter-spacing: 0.125em;
+  color: var(--led);
+}
+
+.test-linie .test-tytul {
+  margin-bottom: 16px;
+}
+
+.test-ok {
+  color: var(--green);
+}
+
+@media (min-width: 481px) {
+  .test-pamieci { font-size: 24px; }
+  .test-tytul { font-size: 32px; }
+}
+
 /* ---------- Ekran pokazowy w miejscu tabeli (tylko duży ekran) ---------- */
 
 /* Trochę szerzej niż tabela. Bez tła, żeby pod pokazem dalej było widać gwiazdy, więc tabela (zostaje w DOM dla
@@ -540,6 +600,7 @@ body {
 
   .rekord-tytul { font-size: 48px; }
   .rekord-gracz { font-size: 32px; }
+  .test-tytul { font-size: 48px; }
 }
 
 /* Gwiazdy jadą tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją.
@@ -561,6 +622,8 @@ body {
 
   .rekord-tytul { font-size: 64px; }
   .rekord-gracz { font-size: 48px; }
+  .test-pamieci { font-size: 32px; }
+  .test-tytul { font-size: 64px; }
 }
 
 @media (min-width: 2400px) and (min-height: 1400px) {
@@ -568,6 +631,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Test pamięci to animacja na cały ekran: przy ograniczonym ruchu go nie ma (także zanim ruszy kod strony) */
+  .test-pamieci {
+    display: none;
+  }
+
   .dioda.klatka-a,
   .dioda.klatka-b,
   .miga-nowy,

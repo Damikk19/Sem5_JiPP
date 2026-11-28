@@ -158,9 +158,9 @@ describe("co zasłania tabelę", () => {
 });
 
 describe("kiedy pokaz w ogóle może się pojawić", () => {
-  const wszystko: Warunki = { duzyEkran: true, ograniczonyRuch: false, widoczna: true, polaczenie: true, rekord: false };
+  const wszystko: Warunki = { duzyEkran: true, ograniczonyRuch: false, widoczna: true, polaczenie: true, rekord: false, test: false };
 
-  it("duży ekran, bez ograniczonego ruchu, karta na wierzchu, API działa, bez ekranu rekordu", () => {
+  it("duży ekran, bez ograniczonego ruchu, karta na wierzchu, API działa, bez ekranu rekordu i testu pamięci", () => {
     expect(moznaPokazac(wszystko)).toBe(true);
   });
 
@@ -170,6 +170,15 @@ describe("kiedy pokaz w ogóle może się pojawić", () => {
     expect(moznaPokazac({ ...wszystko, widoczna: false })).toBe(false);
     expect(moznaPokazac({ ...wszystko, polaczenie: false })).toBe(false);
     expect(moznaPokazac({ ...wszystko, rekord: true })).toBe(false);
+    expect(moznaPokazac({ ...wszystko, test: true })).toBe(false);
+  });
+
+  it("koniec testu pamięci liczy 30 s od nowa: pokaz po 30 s od końca testu, nie od wejścia", () => {
+    // Test trwa od 0 do 2,1 s: do tej chwili pokaz niemożliwy, potem cykl startuje od końca testu
+    expect(moznaPokazac({ ...wszystko, test: true })).toBe(false);
+    const c = startCyklu(2_100);
+    expect(krokCyklu(c, 30 * S + 2_099).cykl.faza).toBe("czeka");
+    expect(krokCyklu(c, 30 * S + 2_100).cykl.faza).toBe("demo");
   });
 
   it("duży ekran to ten sam warunek co tryb TV w globals.css", () => {

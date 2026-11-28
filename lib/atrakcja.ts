@@ -68,10 +68,12 @@ export type Warunki = {
   polaczenie: boolean;
   // otwarty ekran rekordu
   rekord: boolean;
+  // trwa test pamięci przy wejściu (30 s liczy się od jego końca)
+  test: boolean;
 };
 
 // Pokaz tylko na dużym ekranie (na telefonie i w małym oknie nie przeszkadza w czytaniu), bez ograniczonego
-// ruchu, na widocznej karcie, przy działającym API i nie w trakcie ekranu rekordu
+// ruchu, na widocznej karcie, przy działającym API i nie w trakcie ekranu rekordu ani testu pamięci
 export function moznaPokazac(w: Warunki) {
-  return w.duzyEkran && !w.ograniczonyRuch && w.widoczna && w.polaczenie && !w.rekord;
+  return w.duzyEkran && !w.ograniczonyRuch && w.widoczna && w.polaczenie && !w.rekord && !w.test;
 }

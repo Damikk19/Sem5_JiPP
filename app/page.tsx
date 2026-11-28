@@ -2,10 +2,11 @@ import Link from "next/link";
 import Gwiazdy from "./gwiazdy";
 import Leaderboard from "./leaderboard";
 import RamSprite from "./ram-sprite";
+import TestPamieci from "./test-pamieci";
 
 export default function Home() {
   return (
-    <>
+    <TestPamieci>
       <main className="ekran">
         <header className="tytul">
           <RamSprite />
@@ -32,6 +33,6 @@ export default function Home() {
 
       {/* Tło tylko na stronie rankingu: w opisie API nic nie rusza się pod tekstem */}
       <Gwiazdy />
-    </>
+    </TestPamieci>
   );
 }

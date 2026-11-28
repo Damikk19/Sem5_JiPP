@@ -14,6 +14,7 @@ import { MAX_SCORE, type Score } from "@/lib/score";
 import Demo from "./demo";
 import NowyRekord from "./nowy-rekord";
 import { useDzwiek, useMedia, usePokaz, useWidoczna, useZamontowany } from "./przegladarka";
+import { useTestPamieci } from "./test-pamieci";
 
 const TOP = 10;
 const CYFRY = String(MAX_SCORE).length;
@@ -61,8 +62,16 @@ export default function Leaderboard() {
   const widoczna = useWidoczna();
   const zamontowany = useZamontowany();
   const { wlaczony, przelacz, graj } = useDzwiek();
+  const { trwa: testTrwa, polaczenie: testPolaczenie, przerwij: przerwijTest } = useTestPamieci();
   const pokaz = usePokaz(
-    moznaPokazac({ duzyEkran, ograniczonyRuch, widoczna, polaczenie: status === "live", rekord: widok.rekord !== null }),
+    moznaPokazac({
+      duzyEkran,
+      ograniczonyRuch,
+      widoczna,
+      polaczenie: status === "live",
+      rekord: widok.rekord !== null,
+      test: testTrwa,
+    }),
   );
   const aktywnosc = pokaz.ruch;
 
@@ -108,8 +117,12 @@ export default function Leaderboard() {
         const { widok: w, dzwiek } = przyjmij(widokRef.current, dane, noweId, pierwsze);
         pokazWidok(w, dzwiek, !pierwsze);
         pierwsze = false;
-        // Nowa gra przerywa pokaz i liczy 30 s od nowa
-        if (noweId.length > 0) aktywnosc();
+        // Nowa gra przerywa pokaz i liczy 30 s od nowa, a test pamięci przy wejściu kończy od razu
+        if (noweId.length > 0) {
+          aktywnosc();
+          przerwijTest();
+        }
+        testPolaczenie();
         setStatus("live");
       },
       naBlad: () => setStatus("offline"),
@@ -125,7 +138,7 @@ export default function Leaderboard() {
       window.removeEventListener("pointerdown", petla.ruch);
       window.removeEventListener("keydown", petla.ruch);
     };
-  }, [pokazWidok, aktywnosc]);
+  }, [pokazWidok, aktywnosc, przerwijTest, testPolaczenie]);
 
   // FLIP: wiersze startują z miejsca sprzed zmiany i przeskakują na nowe (przed narysowaniem klatki).
   // Bez ruchu przy ograniczonym ruchu i w karcie w tle.
