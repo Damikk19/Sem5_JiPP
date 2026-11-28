@@ -382,8 +382,10 @@ body::after {
   height: 16px;
 }
 
+/* Gaśnie sam napis (kolor, a z nim poświata), nie cały element: przyklejony do dołu okna komunikat BRAK SYGNAŁU
+   na telefonie ma czarne tło, które zasłania wiersze pod spodem także w fazie zgaszonej */
 @keyframes zacheta {
-  70% { opacity: 0; }
+  70% { color: transparent; }
 }
 
 .sterowanie {
@@ -422,9 +424,24 @@ body::after {
 }
 
 /* Telefon: mniejszy tylko tytuł. Tabela zostaje przy 24 px (mieści się od 320 px, długi nick ma wielokropek),
-   a HUD, zachęta, sterowanie i stopka przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma 5 px. */
+   a HUD, zachęta, sterowanie i stopka przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma 5 px.
+   Odstępy pionowe ciaśniejsze (siatka 8 px, razem 86 px mniej), żeby przy 390×844 zachęta i przycisk dźwięku były
+   na pierwszym ekranie. BRAK SYGNAŁU przykleja się do dołu okna: na niższym telefonie awaria bez tego wyglądałaby
+   jak pusty albo działający ranking, bo komunikat byłby pod tabelą. */
 @media (max-width: 480px) {
+  .ekran { padding-top: 16px; }
+  .tytul { gap: 8px; }
   .tytul h1 { font-size: 32px; }
+  .hud { margin-top: 16px; }
+  .naglowek { margin: 24px 0 16px; }
+  .zacheta { margin-top: 16px; }
+
+  .zacheta.alarm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--background);
+  }
 }
 
 /* ---------- Duży ekran (projektor, monitor): układ w dwóch kolumnach i powiększenie ---------- */
