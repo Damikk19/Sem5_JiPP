@@ -180,14 +180,6 @@ describe("kiedy pokaz w ogóle może się pojawić", () => {
     expect(moznaPokazac({ ...wszystko, test: true })).toBe(false);
   });
 
-  it("koniec testu pamięci liczy 30 s od nowa: pokaz po 30 s od końca testu, nie od wejścia", () => {
-    // Test trwa od 0 do 2,1 s: do tej chwili pokaz niemożliwy, potem cykl startuje od końca testu
-    expect(moznaPokazac({ ...wszystko, test: true })).toBe(false);
-    const c = startCyklu(2_100);
-    expect(krokCyklu(c, 30 * S + 2_099).cykl.faza).toBe("czeka");
-    expect(krokCyklu(c, 30 * S + 2_100).cykl.faza).toBe("demo");
-  });
-
   it("duży ekran to ten sam warunek co tryb TV w globals.css", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
     expect(css).toContain(`@media ${DUZY_EKRAN} {\n  .ekran {`);

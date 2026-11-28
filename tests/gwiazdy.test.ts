@@ -4,6 +4,28 @@ import { DUZY_EKRAN } from "@/lib/atrakcja";
 import { OPISY, obrazWarstwy, ruchWarstwy, TAKT_MS, warstwyGwiazd } from "@/lib/gwiazdy";
 
 // Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, pętla bez skoku, dalsze wolniej
+
+// Nagłówki bloków (@media, selektor), w których stoi każda deklaracja CSS pasująca do wzorca
+function otoczenie(css: string, wzor: RegExp) {
+  const bez = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const stos: string[] = [];
+  const wyniki: string[][] = [];
+  let od = 0;
+  const deklaracja = (do_: number) => {
+    if (wzor.test(bez.slice(od, do_).trim())) wyniki.push([...stos]);
+  };
+  for (let i = 0; i < bez.length; i++) {
+    if (bez[i] === "{") {
+      stos.push(bez.slice(od, i).trim());
+      od = i + 1;
+    } else if (bez[i] === ";" || bez[i] === "}") {
+      deklaracja(i);
+      if (bez[i] === "}") stos.pop();
+      od = i + 1;
+    }
+  }
+  return wyniki;
+}
 const warstwy = warstwyGwiazd();
 const jasnosc = (kolor: string) => Math.max(...kolor.match(/\d+/g)!.map(Number)) / 255;
 
@@ -106,8 +128,10 @@ describe("obrazek warstwy", () => {
     expect(url.slice('url("'.length, -2)).not.toContain('"');
   });
 
-  it("ruch tylko na dużym ekranie (ten sam warunek co tryb TV) i bez ograniczonego ruchu", () => {
+  it("animacja gwiazd tylko na dużym ekranie (ten sam warunek co tryb TV) i bez ograniczonego ruchu", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-    expect(css).toContain(`@media ${DUZY_EKRAN} and (prefers-reduced-motion: no-preference) {\n  .gwiazdy-warstwa {\n    animation-name: gwiazdy;`);
+    const gdzie = otoczenie(css, /^animation(-name)?\s*:.*\bgwiazdy\b/);
+    expect(gdzie.length).toBeGreaterThan(0);
+    for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
   });
 });
