@@ -6,6 +6,7 @@
 // (ekran rekordu ma pierwszeństwo). Do końca testu pokaz nie startuje, więc 30 s bezczynności liczy się od jego końca.
 // Na serwerze test jest zawsze w HTML (pierwsza linia), a w przeglądarce przed pierwszym rysowaniem zapada decyzja,
 // czy go pokazać; przy kolejnym wejściu w tej samej karcie chowa go wcześniej skrypt w <head> (app/layout.tsx).
+// Karta otwarta w tle czeka z testem, aż ktoś ją zobaczy.
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OGRANICZONY_RUCH } from "@/lib/atrakcja";
 import { KLUCZ_TESTU, linieTestu, nastepnaZmiana, pokazacTest, TEST_MS, ZAPIS_TESTU } from "@/lib/test-pamieci";
@@ -43,25 +44,37 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     if (stan !== "start") return;
-    if (decyzja.current === null) {
-      let zapis: string | null | undefined;
-      try {
-        zapis = sessionStorage.getItem(KLUCZ_TESTU);
-      } catch {
-        zapis = undefined;
-      }
-      decyzja.current = pokazacTest({ zapis, pokazany: pokazanyWTymZaladowaniu, ograniczonyRuch: window.matchMedia(OGRANICZONY_RUCH).matches });
-      if (decyzja.current) {
-        pokazanyWTymZaladowaniu = true;
-        start.current = performance.now();
+    const decyduj = () => {
+      if (decyzja.current === null) {
+        let zapis: string | null | undefined;
         try {
-          sessionStorage.setItem(KLUCZ_TESTU, ZAPIS_TESTU);
+          zapis = sessionStorage.getItem(KLUCZ_TESTU);
         } catch {
-          // Bez sessionStorage: raz na załadowanie strony
+          zapis = undefined;
+        }
+        decyzja.current = pokazacTest({ zapis, pokazany: pokazanyWTymZaladowaniu, ograniczonyRuch: window.matchMedia(OGRANICZONY_RUCH).matches });
+        if (decyzja.current) {
+          pokazanyWTymZaladowaniu = true;
+          start.current = performance.now();
+          try {
+            sessionStorage.setItem(KLUCZ_TESTU, ZAPIS_TESTU);
+          } catch {
+            // Bez sessionStorage: raz na załadowanie strony
+          }
         }
       }
+      setStan(decyzja.current ? "trwa" : "koniec");
+    };
+    if (!document.hidden) {
+      decyduj();
+      return;
     }
-    setStan(decyzja.current ? "trwa" : "koniec");
+    // Karta otwarta w tle: test (i flaga „już był”) dopiero wtedy, kiedy ktoś ją zobaczy
+    const pokazana = () => {
+      if (!document.hidden) decyduj();
+    };
+    document.addEventListener("visibilitychange", pokazana);
+    return () => document.removeEventListener("visibilitychange", pokazana);
   }, [stan]);
 
   // Kolejne linie co do chwili zmiany. Efekt układu: po powrocie z innej podstrony (Next.js chowa wtedy stronę,
@@ -93,8 +106,10 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
     <TestKontekst.Provider value={wartosc}>
       {/* Przed stroną w HTML: przeglądarka, która narysuje coś w trakcie wczytywania, narysuje już test.
           Klik w test kończy go i nie trafia w nic pod spodem. */}
+      {/* Osobny element od chwili startu testu: zapasowe znikanie po 5 s (CSS) liczy się od startu, a nie od wczytania
+          strony, które w karcie otwartej w tle mogło być dużo wcześniej */}
       {trwa && (
-        <div className="test-pamieci" aria-hidden onClick={zakoncz}>
+        <div key={stan} className="test-pamieci" aria-hidden onClick={zakoncz}>
           <div className="test-linie">
             {linieTestu(t, lacze).map((l, i) => (
               <p key={l.tekst} className={[i === 0 && "test-tytul swieci", !l.widac && "ukryta"].filter(Boolean).join(" ") || undefined}>
