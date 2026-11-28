@@ -51,6 +51,7 @@ export function pokazacTest({ zapis, pokazany, ograniczonyRuch }: Decyzja) {
 
 // Skrypt w <head> strony (app/layout.tsx): przy kolejnym wejściu w tej samej karcie chowa test, zanim strona
 // się narysuje (inaczej przez chwilę przed uruchomieniem kodu strony byłoby widać czarny ekran testu).
+// Bez żadnych zmiennych: skrypt nie zostawia nic w obiekcie window.
 export const SKRYPT_TESTU =
-  `try{if(sessionStorage.getItem(${JSON.stringify(KLUCZ_TESTU)})===${JSON.stringify(ZAPIS_TESTU)}){` +
-  `var s=document.createElement("style");s.textContent=".test-pamieci{display:none}";document.head.appendChild(s)}}catch(e){}`;
+  `try{if(sessionStorage.getItem(${JSON.stringify(KLUCZ_TESTU)})===${JSON.stringify(ZAPIS_TESTU)})` +
+  `document.head.appendChild(document.createElement("style")).textContent=".test-pamieci{display:none}"}catch(e){}`;

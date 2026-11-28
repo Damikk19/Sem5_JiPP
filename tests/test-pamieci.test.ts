@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { KLUCZ_TESTU, linieTestu, nastepnaZmiana, pokazacTest, SKRYPT_TESTU, TEST_MS, ZAPIS_TESTU } from "@/lib/test-pamieci";
 
@@ -99,22 +100,35 @@ describe("czas testu", () => {
 });
 
 describe("skrypt w HTML, który chowa test przy kolejnym wejściu", () => {
+  // Skrypt uruchomiony jak w przeglądarce: jako zwykły skrypt w zasięgu globalnym (z dokumentem i sessionStorage)
   function uruchom(sessionStorage: { getItem: (k: string) => string | null }) {
     const dodane: { textContent: string }[] = [];
     const document = {
       createElement: () => ({ textContent: "" }),
-      head: { appendChild: (el: { textContent: string }) => dodane.push(el) },
+      head: {
+        appendChild: <T extends { textContent: string }>(el: T) => {
+          dodane.push(el);
+          return el;
+        },
+      },
     };
-    new Function("sessionStorage", "document", SKRYPT_TESTU)(sessionStorage, document);
-    return dodane.map((el) => el.textContent);
+    const okno: Record<string, unknown> = { sessionStorage, document };
+    // Osobny kontekst jak okno przeglądarki: zmienna zadeklarowana w skrypcie zostaje w nim jako globalna
+    runInNewContext(SKRYPT_TESTU, okno);
+    return { style: dodane.map((el) => el.textContent), globalne: Object.keys(okno).filter((k) => k !== "sessionStorage" && k !== "document") };
   }
 
+  it("nie zostawia zmiennych globalnych", () => {
+    expect(uruchom({ getItem: () => ZAPIS_TESTU }).globalne).toEqual([]);
+    expect(SKRYPT_TESTU).not.toMatch(/\b(var|let|const|function)\b/);
+  });
+
   it("flaga w sessionStorage: dodaje styl chowający test", () => {
-    expect(uruchom({ getItem: (k) => (k === KLUCZ_TESTU ? ZAPIS_TESTU : null) })).toEqual([".test-pamieci{display:none}"]);
+    expect(uruchom({ getItem: (k) => (k === KLUCZ_TESTU ? ZAPIS_TESTU : null) }).style).toEqual([".test-pamieci{display:none}"]);
   });
 
   it("bez flagi nic nie robi", () => {
-    expect(uruchom({ getItem: () => null })).toEqual([]);
+    expect(uruchom({ getItem: () => null }).style).toEqual([]);
   });
 
   it("zablokowany storage: nic nie robi i nie rzuca błędu (test pokaże się raz na załadowanie)", () => {
@@ -123,7 +137,7 @@ describe("skrypt w HTML, który chowa test przy kolejnym wejściu", () => {
         getItem: () => {
           throw new Error("SecurityError");
         },
-      }),
+      }).style,
     ).toEqual([]);
   });
 });
