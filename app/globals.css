@@ -428,7 +428,9 @@ body::after {
 }
 
 /* ---------- Duży ekran (projektor, monitor): układ w dwóch kolumnach i powiększenie ---------- */
-/* Lewa kolumna: tytuł, HI-SCORE, sterowanie. Prawa: tabela. Powiększenie w krokach, żeby pixelowy font był ostry. */
+/* Lewa kolumna: tytuł, HI-SCORE, sterowanie. Prawa: tabela. Powiększenie w krokach 1 / 1,25 / 1,5 / 2. Na całe piksele
+   ekranu na piksel fontu wypadają: przy 2 wszystkie rozmiary, przy 1,5 tylko 16 i 48 px (tabela 24 px ma wtedy 4,5 px
+   na piksel fontu: krawędzie bez rozmycia, ale piksele nierówne, 4 i 5 px), przy 1,25 tylko wielokrotności 32 px. */
 /* Ten sam warunek co DUZY_EKRAN w lib/atrakcja.ts (ekran pokazowy): przy zmianie trzeba zmienić oba. */
 
 @media (min-width: 1250px) and (min-height: 760px) {
