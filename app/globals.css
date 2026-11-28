@@ -148,8 +148,9 @@ body::after {
   position: relative;
 }
 
-/* Nagłówek i tabela 24 px (3 px na piksel siatki, ostro): wielka litera 15 px, prawie jak 14 px przed zmianą
-   fontu; przy 16 px byłoby 10 px, a przy 32 px tabela nie zmieściłaby się w trybie TV */
+/* Nagłówek i tabela 24 px na każdym ekranie, także na telefonie (3 px na piksel siatki, ostro): wielka litera 15 px,
+   nie mniej niż przed zmianą fontu (14 px, na telefonie 11 px); przy 16 px byłoby 10 px, a przy 32 px tabela
+   nie zmieściłaby się w trybie TV */
 .naglowek {
   margin: 36px 0 20px;
   font-size: 24px;
@@ -414,13 +415,10 @@ body::after {
   color: var(--foreground);
 }
 
-/* Telefon: tabela i nagłówek 16 px, wiersz 32 px (24 px linii + 2 x 4 px). HUD, zachęta, sterowanie i stopka
-   zostają przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma tylko 5 px. */
+/* Telefon: mniejszy tylko tytuł. Tabela zostaje przy 24 px (mieści się od 320 px, długi nick ma wielokropek),
+   a HUD, zachęta, sterowanie i stopka przy 16 px: mniejszy ostry rozmiar to 8 px, a przy nim wielka litera ma 5 px. */
 @media (max-width: 480px) {
   .tytul h1 { font-size: 32px; }
-  .wyniki { font-size: 16px; }
-  .wyniki td { padding: 4px 0; }
-  .naglowek { font-size: 16px; }
 }
 
 /* ---------- Duży ekran (projektor, monitor): układ w dwóch kolumnach i powiększenie ---------- */
