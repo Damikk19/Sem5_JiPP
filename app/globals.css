@@ -19,7 +19,6 @@
   --color-foreground: var(--foreground);
   --font-sans: ui-monospace, monospace;
   --font-mono: ui-monospace, monospace;
-  --font-pixel: var(--font-press-start);
 }
 
 body {
@@ -43,7 +42,7 @@ body::after {
 /* ---------- Ekran rankingu ---------- */
 
 .ekran {
-  font-family: var(--font-press-start), monospace;
+  font-family: var(--font-pixel), monospace;
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
@@ -240,7 +239,7 @@ body::after {
   gap: 32px;
   padding: 16px;
   background: var(--background);
-  font-family: var(--font-press-start), monospace;
+  font-family: var(--font-pixel), monospace;
   line-height: 1.6;
   text-align: center;
   -webkit-font-smoothing: none;
@@ -490,7 +489,7 @@ body::after {
 .dokumentacja h1,
 .dokumentacja .sekcja,
 .dokumentacja .powrot {
-  font-family: var(--font-press-start), monospace;
+  font-family: var(--font-pixel), monospace;
   font-weight: normal;
 }
 
