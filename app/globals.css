@@ -27,16 +27,28 @@ body {
   font-family: ui-monospace, monospace;
 }
 
-/* Linie kineskopu i lekko przyciemnione rogi, nałożone na całą stronę (także na ekran rekordu) */
-body::after {
-  content: "";
+/* Kineskop nałożony na całą stronę (także na ekran rekordu): linie, przyciemnione rogi i lekka czerwona poświata
+   od krawędzi jak od świecącego luminoforu. Grubość i okres linii ustawia app/kineskop.tsx według skali ekranu
+   (lib/kineskop.ts); tu są wartości dla skali 1. Na czarnym tle linie i rogi nic nie zmieniają, przyciemniają tylko
+   napisy (pas przez 1/3 wysokości, o 28 %), a poświata w rogu to najwyżej kilka jednostek czerwieni. */
+.kineskop {
+  --linia: 1px;
+  --okres: 3px;
   position: fixed;
   inset: 0;
   z-index: 20;
   pointer-events: none;
   background:
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 var(--linia), transparent var(--linia) var(--okres)),
     radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+  box-shadow: inset 0 0 120px rgb(255 60 40 / 0.06);
+}
+
+/* Wysoki kontrast i wymuszone kolory: bez linii i przyciemnień nad tekstem */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .kineskop {
+    display: none;
+  }
 }
 
 /* ---------- Ekran rankingu ---------- */

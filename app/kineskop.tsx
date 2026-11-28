@@ -1,0 +1,29 @@
+"use client";
+
+// Kineskop nad całą stroną, także nad ekranem rekordu i testem pamięci: linie, ciemniejsze rogi i lekka czerwona
+// poświata od krawędzi. Nic nie przechwytuje (pointer-events: none) i czytnik ekranu go pomija.
+// Okres linii zależy od skali ekranu (lib/kineskop.ts), a tę zna dopiero przeglądarka, więc do pierwszego efektu
+// CSS ma wartości dla skali 1 (te same pasują też do skali 2 i 3).
+import { useEffect, useState, type CSSProperties } from "react";
+import { linieKineskopu, type Linie } from "@/lib/kineskop";
+
+export default function Kineskop() {
+  const [linie, setLinie] = useState<Linie | null>(null);
+
+  useEffect(() => {
+    let mq: MediaQueryList | null = null;
+    // Skala zmienia się przy powiększeniu w przeglądarce i po przeniesieniu okna na inny monitor
+    const ustaw = () => {
+      const skala = window.devicePixelRatio;
+      setLinie(linieKineskopu(skala));
+      mq?.removeEventListener("change", ustaw);
+      mq = window.matchMedia(`(resolution: ${skala}dppx)`);
+      mq.addEventListener("change", ustaw);
+    };
+    ustaw();
+    return () => mq?.removeEventListener("change", ustaw);
+  }, []);
+
+  const styl = linie ? ({ "--linia": `${linie.linia}px`, "--okres": `${linie.okres}px` } as CSSProperties) : undefined;
+  return <div className="kineskop" aria-hidden style={styl} />;
+}
