@@ -10,6 +10,7 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OGRANICZONY_RUCH } from "@/lib/atrakcja";
 import { KLUCZ_TESTU, linieTestu, nastepnaZmiana, pokazacTest, TEST_MS, ZAPIS_TESTU } from "@/lib/test-pamieci";
+import { useZamontowany } from "./przegladarka";
 
 type Test = {
   // test widać albo decyzja jeszcze nie zapadła
@@ -38,13 +39,16 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
   // Początek testu (performance.now) i decyzja: raz na zamontowanie, także gdy Strict Mode powtarza efekty
   const start = useRef(0);
   const decyzja = useRef<boolean | null>(null);
+  // Pierwszy render to hydracja HTML z serwera (wejście na stronę), a nie przejście z innej podstrony
+  const zamontowany = useZamontowany();
+  const zSerwera = useRef(!zamontowany);
 
   const zakoncz = useCallback(() => setStan("koniec"), []);
   const polaczenie = useCallback(() => setLacze(true), []);
 
   useLayoutEffect(() => {
     if (stan !== "start") return;
-    const decyduj = () => {
+    const decyduj = (poCzekaniu: boolean) => {
       if (decyzja.current === null) {
         let zapis: string | null | undefined;
         try {
@@ -55,7 +59,10 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
         decyzja.current = pokazacTest({ zapis, pokazany: pokazanyWTymZaladowaniu, ograniczonyRuch: window.matchMedia(OGRANICZONY_RUCH).matches });
         if (decyzja.current) {
           pokazanyWTymZaladowaniu = true;
-          start.current = performance.now();
+          // Test z HTML z serwera widać od pierwszego malowania, więc 2 s liczą się od startu nawigacji (od niego liczy
+          // performance.now): przy wolnym łączu i późnej hydracji test kończy się od razu i nie zasłania danych.
+          // Po przejściu z innej podstrony i w karcie, która czekała w tle: od teraz.
+          start.current = zSerwera.current && !poCzekaniu ? 0 : performance.now();
           try {
             sessionStorage.setItem(KLUCZ_TESTU, ZAPIS_TESTU);
           } catch {
@@ -66,12 +73,12 @@ export default function TestPamieci({ children }: { children: ReactNode }) {
       setStan(decyzja.current ? "trwa" : "koniec");
     };
     if (!document.hidden) {
-      decyduj();
+      decyduj(false);
       return;
     }
     // Karta otwarta w tle: test (i flaga „już był”) dopiero wtedy, kiedy ktoś ją zobaczy
     const pokazana = () => {
-      if (!document.hidden) decyduj();
+      if (!document.hidden) decyduj(true);
     };
     document.addEventListener("visibilitychange", pokazana);
     return () => document.removeEventListener("visibilitychange", pokazana);
