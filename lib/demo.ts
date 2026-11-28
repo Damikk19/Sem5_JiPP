@@ -1,8 +1,10 @@
 // Demo na ekranie pokazowym: gra RAM INVADERS z micro:bita (microbit/main.ts) na matrycy 5x5, w którą gra bot.
 // Czysta symulacja w krokach po 100 ms: ten sam stan daje zawsze ten sam następny stan,
-// a losowość pochodzi z generatora z ziarnem zapisanym w stanie.
+// a losowość pochodzi z generatora z ziarnem zapisanym w stanie. Każda runda pokazu to jedna partia od 3 żyć.
 
 export const KROK_MS = 100;
+// Limit czasu rundy jak na automatach: partia, w której bot długo nie przegrywa, i tak oddaje ekran tabeli
+export const DEMO_MS = 20_000;
 export const ROZMIAR = 5;
 const RZAD_STATKU = ROZMIAR - 1;
 const ZYCIA = 3;
@@ -44,8 +46,6 @@ export type Demo = {
   blysk: number;
   // kroki, przez które bot nic nie robi
   czeka: number;
-  // numer partii: po trzech straconych życiach gra zaczyna się od nowa
-  partia: number;
 };
 
 // Generator mulberry32: z 32-bitowego stanu liczba z [0, 1) i następny stan
@@ -57,7 +57,7 @@ export function losuj(los: number): [number, number] {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, nastepny];
 }
 
-export function nowaGra(ziarno: number, partia = 0): Demo {
+export function nowaGra(ziarno: number): Demo {
   return {
     los: ziarno | 0,
     statek: 2,
@@ -72,8 +72,18 @@ export function nowaGra(ziarno: number, partia = 0): Demo {
     doPojawienia: 0,
     blysk: 0,
     czeka: 0,
-    partia,
   };
+}
+
+// Ziarno partii w kolejnej rundzie pokazu (seria 1, 2, 3...): każda runda to inna partia
+const ZIARNO = 2026;
+export function ziarnoRundy(seria: number) {
+  return (ZIARNO + Math.imul(seria, 0x9e3779b9)) | 0;
+}
+
+// Koniec partii: bot stracił ostatnie życie i błysk po stracie już zgasł
+export function koniecPartii(s: Demo) {
+  return s.zycia === 0 && s.blysk === 0;
 }
 
 // Cel bota: najniższa kość (najbliżej dna), przy remisie najbliższa statku
@@ -86,11 +96,9 @@ export function celBota(kosci: Kosc[], statek: number): Kosc | null {
 }
 
 export function krok(s: Demo): Demo {
-  // Błysk po utracie życia: gra stoi, a po trzeciej stracie zaczyna się od nowa
-  if (s.blysk > 0) {
-    if (s.blysk === 1 && s.zycia === 0) return nowaGra(s.los, s.partia + 1);
-    return { ...s, blysk: s.blysk - 1 };
-  }
+  if (koniecPartii(s)) return s;
+  // Błysk po utracie życia: gra stoi
+  if (s.blysk > 0) return { ...s, blysk: s.blysk - 1 };
 
   let los = s.los;
   const losowa = () => {
@@ -193,7 +201,6 @@ export function krok(s: Demo): Demo {
     doPojawienia,
     blysk,
     czeka,
-    partia: s.partia,
   };
 }
 
@@ -214,6 +221,16 @@ export function przewin(s: Demo, kroki: number): Demo {
   let stan = s;
   for (let i = 0; i < kroki; i++) stan = krok(stan);
   return stan;
+}
+
+// Ile trwa runda demo z danym ziarnem (ms): do końca partii, najwyżej DEMO_MS
+export function dlugoscDema(ziarno: number) {
+  let s = nowaGra(ziarno);
+  for (let kroki = 0; kroki < DEMO_MS / KROK_MS; kroki++) {
+    if (koniecPartii(s)) return kroki * KROK_MS;
+    s = krok(s);
+  }
+  return DEMO_MS;
 }
 
 // Poziom świecenia diody na stronie (0 = zgaszona, 4 = pełna jasność)

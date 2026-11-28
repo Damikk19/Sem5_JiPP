@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   celBota,
+  DEMO_MS,
+  dlugoscDema,
   JASNOSC,
   JASNOSC_STATKU,
+  KROK_MS,
+  koniecPartii,
   krok,
   losuj,
   nowaGra,
@@ -10,17 +14,37 @@ import {
   poziom,
   przewin,
   ROZMIAR,
+  ziarnoRundy,
   type Demo,
+  type Kosc,
 } from "@/lib/demo";
 
-// Demo gry na ekranie pokazowym (WF-19): zasady jak w microbit/main.ts, gra bot
-const KROKOW = 3_000;
+// Demo gry na ekranie pokazowym (WF-19): zasady jak w microbit/main.ts, gra bot, jedna partia na rundę
+const LIMIT_KROKOW = DEMO_MS / KROK_MS;
 
-// Kolejne stany od nowej gry
-function przebieg(ziarno: number, kroki = KROKOW) {
+// Kolejne stany partii od nowej gry, najwyżej do limitu czasu demo
+function przebieg(ziarno: number, kroki = LIMIT_KROKOW) {
   const stany: Demo[] = [nowaGra(ziarno)];
   for (let i = 0; i < kroki; i++) stany.push(krok(stany[stany.length - 1]));
   return stany;
+}
+
+// Rundy pokazu 1..n z ziarnami takimi jak na stronie
+const rundy = (n: number) => Array.from({ length: n }, (_, i) => przebieg(ziarnoRundy(i + 1)));
+
+const kosc = (x: number, y: number, inne: Partial<Kosc> = {}): Kosc => ({
+  x,
+  y,
+  ddr5: false,
+  uszkodzona: false,
+  ...inne,
+});
+
+// Ile razy w przebiegu stało się coś między kolejnymi stanami
+function zlicz(stany: Demo[], co: (przed: Demo, po: Demo) => boolean) {
+  let n = 0;
+  for (let i = 1; i < stany.length; i++) if (co(stany[i - 1], stany[i])) n++;
+  return n;
 }
 
 describe("generator liczb losowych", () => {
@@ -55,98 +79,73 @@ describe("symulacja demo", () => {
     expect(s).toEqual(kopia);
   });
 
+  it("nowa partia: 3 życia, statek na środku, pusty ekran, wynik 0", () => {
+    const s = nowaGra(ziarnoRundy(1));
+    expect([s.zycia, s.statek, s.wynik, s.kosci.length, s.pocisk]).toEqual([3, 2, 0, 0, null]);
+    expect(koniecPartii(s)).toBe(false);
+  });
+
   it("statek jest zawsze w dolnym rzędzie, a kości i pocisk nigdy", () => {
-    for (const s of przebieg(11)) {
-      expect(s.statek).toBeGreaterThanOrEqual(0);
-      expect(s.statek).toBeLessThan(ROZMIAR);
-      for (const k of s.kosci) expect(k.y).toBeLessThan(ROZMIAR - 1);
-      if (s.pocisk) expect(s.pocisk.y).toBeLessThan(ROZMIAR - 1);
-      if (s.blysk > 0) continue;
-      const dol = obraz(s).slice((ROZMIAR - 1) * ROZMIAR);
-      expect(dol.filter((j) => j > 0)).toHaveLength(1);
-      expect(dol[s.statek]).toBe(JASNOSC_STATKU[s.zycia]);
+    for (const stany of rundy(20)) {
+      for (const s of stany) {
+        expect(s.statek).toBeGreaterThanOrEqual(0);
+        expect(s.statek).toBeLessThan(ROZMIAR);
+        for (const k of s.kosci) expect(k.y).toBeLessThan(ROZMIAR - 1);
+        if (s.pocisk) expect(s.pocisk.y).toBeLessThan(ROZMIAR - 1);
+        if (s.blysk > 0 || s.zycia === 0) continue;
+        const dol = obraz(s).slice((ROZMIAR - 1) * ROZMIAR);
+        expect(dol.filter((j) => j > 0)).toHaveLength(1);
+        expect(dol[s.statek]).toBe(JASNOSC_STATKU[s.zycia]);
+      }
     }
   });
 
   it("najwyżej jeden pocisk: nowy pojawia się tylko, gdy poprzedniego już nie ma", () => {
-    const stany = przebieg(12);
     let strzalow = 0;
-    for (let i = 1; i < stany.length; i++) {
-      const [przed, po] = [stany[i - 1], stany[i]];
-      // nad dolnym rzędem: statek z pełnymi życiami świeci tak samo jak pocisk
-      const pociskow = obraz(po)
-        .slice(0, (ROZMIAR - 1) * ROZMIAR)
-        .filter((j) => j === JASNOSC.pocisk).length;
-      if (po.blysk === 0) expect(pociskow).toBeLessThanOrEqual(1);
-      // pocisk tuż nad statkiem to nowy strzał
-      if (po.pocisk && po.pocisk.y === ROZMIAR - 2 && po.partia === przed.partia) {
-        expect(przed.pocisk).toBeNull();
-        strzalow++;
+    for (const stany of rundy(20)) {
+      for (let i = 1; i < stany.length; i++) {
+        const [przed, po] = [stany[i - 1], stany[i]];
+        // nad dolnym rzędem: statek z pełnymi życiami świeci tak samo jak pocisk
+        const pociskow = obraz(po)
+          .slice(0, (ROZMIAR - 1) * ROZMIAR)
+          .filter((j) => j === JASNOSC.pocisk).length;
+        if (po.blysk === 0) expect(pociskow).toBeLessThanOrEqual(1);
+        // pocisk tuż nad statkiem to nowy strzał (w trakcie błysku i po końcu partii wszystko stoi)
+        if (przed.blysk === 0 && !koniecPartii(przed) && po.pocisk && po.pocisk.y === ROZMIAR - 2) {
+          expect(przed.pocisk).toBeNull();
+          strzalow++;
+        }
       }
     }
-    expect(strzalow).toBeGreaterThan(10);
+    expect(strzalow).toBeGreaterThan(50);
   });
 
   it("bot trafia: zestrzelone kości dają punkty (DDR4 1 pkt, DDR5 3 pkt)", () => {
-    const stany = przebieg(5);
     const przyrosty = new Set<number>();
-    for (let i = 1; i < stany.length; i++) {
-      if (stany[i].partia === stany[i - 1].partia && stany[i].wynik > stany[i - 1].wynik) {
-        przyrosty.add(stany[i].wynik - stany[i - 1].wynik);
+    for (const stany of rundy(50)) {
+      for (let i = 1; i < stany.length; i++) {
+        if (stany[i].wynik > stany[i - 1].wynik) przyrosty.add(stany[i].wynik - stany[i - 1].wynik);
       }
     }
     expect([...przyrosty].sort()).toEqual([1, 3]);
-    expect(Math.max(...stany.map((s) => s.wynik))).toBeGreaterThan(20);
   });
 
-  it("bot czasem nie zdąży: kość na dole zabiera życie, a statek przygasa", () => {
-    const stany = przebieg(5);
-    const strata = stany.findIndex((s, i) => i > 0 && s.zycia < stany[i - 1].zycia);
+  it("kość na dole zabiera życie: ekran błyska, a statek przygasa", () => {
+    const stracil = (stany: Demo[]) => stany.findIndex((s, i) => i > 0 && s.zycia < stany[i - 1].zycia);
+    const stany = rundy(20).find((r) => stracil(r) > 0)!;
+    const strata = stracil(stany);
     expect(strata).toBeGreaterThan(0);
     expect(stany[strata].blysk).toBeGreaterThan(0);
     expect(obraz(stany[strata]).every((j) => j === JASNOSC.blysk)).toBe(true);
-  });
-
-  it("po trzech straconych życiach gra zaczyna się od nowa", () => {
-    // Ostatnie życie, kość tuż nad dolnym rzędem z daleka od statku, bot zagapiony
-    const s: Demo = {
-      ...nowaGra(1),
-      zycia: 1,
-      statek: 0,
-      kosci: [{ x: 4, y: ROZMIAR - 2, ddr5: false, uszkodzona: false }],
-      wynik: 17,
-      doSpadania: 100,
-      doPojawienia: 10_000,
-      czeka: 10,
-    };
-    const po = krok(s);
-    expect(po.zycia).toBe(0);
-    expect(po.blysk).toBeGreaterThan(0);
-    const nowa = przewin(po, po.blysk);
-    expect(nowa.partia).toBe(1);
-    expect(nowa.zycia).toBe(3);
-    expect(nowa.wynik).toBe(0);
-    expect(nowa.kosci).toEqual([]);
-  });
-
-  it("w długim przebiegu bot gra kolejne partie", () => {
-    const stany = przebieg(9, 6_000);
-    expect(stany[stany.length - 1].partia).toBeGreaterThan(0);
-    // Każda partia kończy się po dokładnie trzech stratach
-    let straty = 0;
-    for (let i = 1; i < stany.length; i++) {
-      if (stany[i].partia !== stany[i - 1].partia) {
-        expect(straty).toBe(3);
-        straty = 0;
-      } else straty += stany[i - 1].zycia - stany[i].zycia;
-    }
+    const po = stany.slice(strata).find((s) => s.blysk === 0)!;
+    expect(obraz(po)[(ROZMIAR - 1) * ROZMIAR + po.statek]).toBe(JASNOSC_STATKU[2]);
   });
 
   it("DDR5 po pierwszym trafieniu tylko przygasa, po drugim znika", () => {
     const s: Demo = {
       ...nowaGra(1),
       statek: 2,
-      kosci: [{ x: 2, y: 1, ddr5: true, uszkodzona: false }],
+      kosci: [kosc(2, 1, { ddr5: true })],
       pocisk: { x: 2, y: 2 },
       doSpadania: 10_000,
       doPojawienia: 10_000,
@@ -154,7 +153,7 @@ describe("symulacja demo", () => {
     };
     const po = krok(s);
     expect(po.pocisk).toBeNull();
-    expect(po.kosci).toEqual([{ x: 2, y: 1, ddr5: true, uszkodzona: true }]);
+    expect(po.kosci).toEqual([kosc(2, 1, { ddr5: true, uszkodzona: true })]);
     expect(po.wynik).toBe(0);
     const drugi = krok({ ...po, pocisk: { x: 2, y: 2 } });
     expect(drugi.kosci).toEqual([]);
@@ -163,11 +162,93 @@ describe("symulacja demo", () => {
   });
 });
 
+describe("koniec partii", () => {
+  // Ostatnie życie, kość tuż nad dolnym rzędem z daleka od statku, bot zajęty
+  const ostatnie: Demo = {
+    ...nowaGra(1),
+    zycia: 1,
+    statek: 0,
+    kosci: [kosc(4, ROZMIAR - 2)],
+    wynik: 17,
+    doSpadania: 100,
+    doPojawienia: 10_000,
+    czeka: 10,
+  };
+
+  it("po stracie ostatniego życia ekran błyska, a po błysku partia się kończy", () => {
+    const po = krok(ostatnie);
+    expect(po.zycia).toBe(0);
+    expect(po.blysk).toBeGreaterThan(0);
+    expect(koniecPartii(po)).toBe(false);
+    const przedKoncem = przewin(po, po.blysk - 1);
+    expect(koniecPartii(przedKoncem)).toBe(false);
+    expect(obraz(przedKoncem).every((j) => j === JASNOSC.blysk)).toBe(true);
+    const koniec = krok(przedKoncem);
+    expect(koniecPartii(koniec)).toBe(true);
+    expect(koniec.wynik).toBe(17);
+  });
+
+  it("skończona partia stoi: nic się nie zmienia i nie zaczyna od nowa", () => {
+    const koniec = przewin(ostatnie, 10);
+    expect(koniecPartii(koniec)).toBe(true);
+    expect(krok(koniec)).toBe(koniec);
+    expect(przewin(koniec, 500)).toBe(koniec);
+    // statku już nie widać
+    expect(obraz(koniec).slice((ROZMIAR - 1) * ROZMIAR).every((j) => j === 0)).toBe(true);
+  });
+
+  it("dopóki bot ma życie albo trwa błysk, partia trwa", () => {
+    expect(koniecPartii({ ...ostatnie, zycia: 1, blysk: 0 })).toBe(false);
+    expect(koniecPartii({ ...ostatnie, zycia: 0, blysk: 1 })).toBe(false);
+    expect(koniecPartii({ ...ostatnie, zycia: 0, blysk: 0 })).toBe(true);
+  });
+
+  it("każda skończona partia to dokładnie trzy stracone życia", () => {
+    let skonczonych = 0;
+    for (const stany of rundy(100)) {
+      const ostatni = stany[stany.length - 1];
+      if (!koniecPartii(ostatni)) continue;
+      skonczonych++;
+      expect(zlicz(stany, (a, b) => b.zycia < a.zycia)).toBe(3);
+    }
+    expect(skonczonych).toBeGreaterThan(0);
+  });
+});
+
+describe("rundy pokazu i limit czasu", () => {
+  it("każda runda ma własne ziarno, więc inną partię", () => {
+    const ziarna = Array.from({ length: 1_000 }, (_, i) => ziarnoRundy(i + 1));
+    expect(new Set(ziarna).size).toBe(ziarna.length);
+    const [a, b] = rundy(2).map((stany) => stany.map(obraz));
+    expect(a).not.toEqual(b);
+  });
+
+  it("długość rundy: do końca partii (kroki po 100 ms), najwyżej limit czasu demo", () => {
+    let przegranych = 0;
+    let doLimitu = 0;
+    for (let seria = 1; seria <= 60; seria++) {
+      const stany = przebieg(ziarnoRundy(seria));
+      const koniec = stany.findIndex(koniecPartii);
+      const dlugosc = dlugoscDema(ziarnoRundy(seria));
+      if (koniec >= 0) {
+        expect(dlugosc).toBe(koniec * KROK_MS);
+        expect(dlugosc).toBeLessThan(DEMO_MS);
+        przegranych++;
+      } else {
+        expect(dlugosc).toBe(DEMO_MS);
+        doLimitu++;
+      }
+    }
+    // obie drogi końca demo występują naprawdę
+    expect(przegranych).toBeGreaterThan(0);
+    expect(doLimitu).toBeGreaterThan(0);
+  });
+});
+
 describe("bot", () => {
   it("celuje w najniższą kość, przy remisie w najbliższą statku", () => {
-    const k = (x: number, y: number) => ({ x, y, ddr5: false, uszkodzona: false });
-    expect(celBota([k(0, 1), k(4, 3), k(2, 2)], 0)).toEqual(k(4, 3));
-    expect(celBota([k(0, 2), k(3, 2)], 4)).toEqual(k(3, 2));
+    expect(celBota([kosc(0, 1), kosc(4, 3), kosc(2, 2)], 0)).toEqual(kosc(4, 3));
+    expect(celBota([kosc(0, 2), kosc(3, 2)], 4)).toEqual(kosc(3, 2));
     expect(celBota([], 2)).toBeNull();
   });
 });
@@ -179,11 +260,7 @@ describe("obraz na matrycy", () => {
       statek: 1,
       zycia: 2,
       pocisk: { x: 1, y: 2 },
-      kosci: [
-        { x: 0, y: 0, ddr5: false, uszkodzona: false },
-        { x: 4, y: 1, ddr5: true, uszkodzona: false },
-        { x: 3, y: 3, ddr5: true, uszkodzona: true },
-      ],
+      kosci: [kosc(0, 0), kosc(4, 1, { ddr5: true }), kosc(3, 3, { ddr5: true, uszkodzona: true })],
     };
     const diody = obraz(s);
     expect(diody).toHaveLength(25);
@@ -193,13 +270,6 @@ describe("obraz na matrycy", () => {
     expect(diody[2 * 5 + 1]).toBe(255);
     expect(diody[4 * 5 + 1]).toBe(90);
     expect(diody.filter((j) => j > 0)).toHaveLength(5);
-  });
-
-  it("statek przygasa z każdym straconym życiem", () => {
-    const [, jedno, dwa, trzy] = JASNOSC_STATKU;
-    expect(trzy).toBeGreaterThan(dwa);
-    expect(dwa).toBeGreaterThan(jedno);
-    expect(jedno).toBeGreaterThan(0);
   });
 
   it("poziomy świecenia na stronie rozróżniają DDR4, uszkodzoną DDR5, DDR5 i pełną jasność", () => {
