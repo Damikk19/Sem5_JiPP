@@ -382,10 +382,10 @@ body::after {
   height: 16px;
 }
 
-/* Gaśnie sam napis (kolor, a z nim poświata), nie cały element: przyklejony do dołu okna komunikat BRAK SYGNAŁU
-   na telefonie ma czarne tło, które zasłania wiersze pod spodem także w fazie zgaszonej */
+/* Gaśnie sam napis (kolor i wszystkie cienie, także te w stałym kolorze), nie cały element: przyklejony do dołu okna
+   komunikat BRAK SYGNAŁU na telefonie ma czarne tło, które zasłania wiersze pod spodem także w fazie zgaszonej */
 @keyframes zacheta {
-  70% { color: transparent; }
+  70% { color: transparent; text-shadow: none; }
 }
 
 .sterowanie {
