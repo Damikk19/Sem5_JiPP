@@ -4,7 +4,8 @@
 import { losuj } from "./demo";
 
 // Wszystkie warstwy przesuwają się w tej samej chwili, co 125 ms, każda o swój krok w pikselach:
-// ekran zmienia się najwyżej 8 razy na sekundę, a gwiazdy stoją zawsze na całych pikselach (ostre)
+// ekran zmienia się najwyżej 8 razy na sekundę, a gwiazdy stoją zawsze na całych pikselach CSS (przy skali ekranu 1 i 2
+// także na całych pikselach ekranu, więc są ostre)
 export const TAKT_MS = 125;
 
 export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string };
