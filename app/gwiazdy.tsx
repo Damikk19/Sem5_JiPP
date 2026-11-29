@@ -4,31 +4,30 @@
 // (transform) i przezroczystości (opacity) gotowych warstw, więc liczy je kompozytor: przeglądarka nie rysuje
 // gwiazd od nowa, nie przelicza układu strony, a zajęty kod strony (pokaz, React) nie szarpie ruchu. Kiedy jadą
 // i migają, a kiedy stoją, decyduje CSS (tylko duży ekran i bez ograniczonego ruchu); tutaj zatrzymanie, gdy karta
-// jest w tle, i korekta fazy ruchu. Grupy migotania są w środku swojej warstwy, więc jadą razem z nią.
+// jest w tle, i korekta fazy ruchu. Migające gwiazdy są w środku swojej warstwy, więc jadą razem z nią.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { FAZA_MS, KOREKTA_CO_MS, MIGANIE, obrazWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
+import { FAZA_MS, KOREKTA_CO_MS, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
 import { useMedia, useWidoczna } from "./przegladarka";
 
 const WARSTWY = warstwyGwiazd().map((w) => {
   const { kroki, czasMs } = ruchWarstwy(w);
+  const { tlo, miga } = obrazyWarstwy(w);
   const kafel = `${w.kafel}px ${w.kafel}px`;
   return {
     ruch: {
-      backgroundImage: obrazWarstwy(w, 0),
+      backgroundImage: tlo,
       backgroundSize: kafel,
       animationDuration: `${czasMs}ms`,
       animationTimingFunction: `steps(${kroki})`,
       animationDelay: `${-FAZA_MS}ms`,
       "--kafel": `${w.kafel}px`,
     } as CSSProperties,
-    miganie: MIGANIE.map(
-      (m, i): CSSProperties => ({
-        backgroundImage: obrazWarstwy(w, i + 1),
-        backgroundSize: kafel,
-        animationDuration: `${m.okresMs}ms`,
-        animationDelay: `${m.opoznienieMs}ms`,
-      }),
-    ),
+    miganie: {
+      backgroundImage: miga,
+      backgroundSize: kafel,
+      animationDuration: `${w.miganie.okresMs}ms`,
+      animationDelay: `${w.miganie.opoznienieMs}ms`,
+    } as CSSProperties,
   };
 });
 
@@ -69,9 +68,7 @@ export default function Gwiazdy() {
     <div ref={pole} className={widoczna ? "gwiazdy" : "gwiazdy stoja"} aria-hidden>
       {WARSTWY.map(({ ruch, miganie }, i) => (
         <div key={i} className="gwiazdy-warstwa" style={ruch}>
-          {miganie.map((styl, j) => (
-            <div key={j} className="gwiazdy-miga" style={styl} />
-          ))}
+          <div className="gwiazdy-miga" style={miganie} />
         </div>
       ))}
     </div>

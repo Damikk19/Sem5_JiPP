@@ -62,7 +62,8 @@ body {
 /* Gwiazdy pod treścią strony rankingu (app/gwiazdy.tsx): nad tłem strony, pod wszystkim innym. Warstwa jest o kafel
    wyższa od ekranu i jedzie w dół o cały kafel po 1 pikselu (steps z krokiem na każdy piksel), więc gwiazdy stoją
    zawsze na całych pikselach CSS (ostre przy skali ekranu 1 i 2), a koniec okrążenia wygląda dokładnie jak początek.
-   Migające grupy leżą na swojej warstwie i jadą razem z nią. Ruch i migotanie tylko na dużym ekranie (niżej). */
+   Migające gwiazdy (co trzecia) leżą na swojej warstwie i jadą razem z nią. Ruch i migotanie tylko na dużym ekranie
+   (niżej). */
 .gwiazdy {
   position: fixed;
   inset: 0;
@@ -714,9 +715,10 @@ body {
   }
 }
 
-/* Gwiazdy jadą i migają tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu; poza tym stoją
-   i świecą wszystkie. Każda warstwa i każda migająca grupa na osobnej warstwie kompozytora, przesuwana
-   i przygaszana bez rysowania od nowa. */
+/* Gwiazdy jadą i migają tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu (ten sam warunek to RUCH
+   w lib/gwiazdy.ts, przy nim działa korekta fazy ruchu); poza tym stoją
+   i świecą wszystkie. Każda warstwa i jej migające gwiazdy na osobnych warstwach kompozytora, przesuwane
+   i przygaszane bez rysowania od nowa. */
 @media (min-width: 1250px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
   .gwiazdy-warstwa {
     animation-name: gwiazdy;

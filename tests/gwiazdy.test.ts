@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DUZY_EKRAN } from "@/lib/atrakcja";
 import { losuj } from "@/lib/demo";
-import { FAZA_MS, GRUPY, KOREKTA_CO_MS, KOREKTA_PROG_MS, MIGANIE, OPISY, obrazWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
+import { FAZA_MS, KOREKTA_CO_MS, KOREKTA_PROG_MS, MIGA_CO, OPISY, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
 
 // Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek (także gdy zegar ekranu
 // rozjeżdża się z zegarem animacji), pętla bez skoku, dalsze wolniej, migające grupy z ziarna
@@ -34,7 +34,7 @@ const jasnosc = (kolor: string) => Math.max(...kolor.match(/\d+/g)!.map(Number))
 describe("układ gwiazd", () => {
   it("ten sam przy każdym wywołaniu (serwer i przeglądarka rysują to samo)", () => {
     expect(warstwyGwiazd()).toEqual(warstwy);
-    expect(obrazWarstwy(warstwyGwiazd()[0])).toBe(obrazWarstwy(warstwy[0]));
+    expect(obrazyWarstwy(warstwyGwiazd()[0])).toEqual(obrazyWarstwy(warstwy[0]));
   });
 
   it("inne ziarno daje inny układ", () => {
@@ -209,57 +209,52 @@ describe("ruch warstw", () => {
 });
 
 describe("migotanie", () => {
-  it("w każdej warstwie trzy grupy, równe (najwyżej o jedną gwiazdę różnicy); grupa 0 nie miga", () => {
-    expect(GRUPY).toBe(3);
-    expect(MIGANIE).toHaveLength(GRUPY - 1);
+  it("w każdej warstwie miga co trzecia gwiazda, reszta świeci stale", () => {
+    expect(MIGA_CO).toBe(3);
     for (const w of warstwy) {
-      const ile = Array.from({ length: GRUPY }, (_, g) => w.gwiazdy.filter((x) => x.grupa === g).length);
-      expect(ile.reduce((a, b) => a + b, 0)).toBe(w.gwiazdy.length);
-      expect(Math.max(...ile) - Math.min(...ile)).toBeLessThanOrEqual(1);
-      expect(Math.min(...ile)).toBeGreaterThan(0);
+      const migajacych = w.gwiazdy.filter((g) => g.miga).length;
+      expect(migajacych).toBe(Math.ceil(w.gwiazdy.length / MIGA_CO));
+      expect(w.gwiazdy.length - migajacych).toBeGreaterThan(migajacych);
     }
   });
 
-  it("podział na grupy z ziarna: ten sam przy każdym wywołaniu, inny przy innym ziarnie", () => {
-    const grupy = (ws: Warstwa[]) => ws.map((w) => w.gwiazdy.map((g) => g.grupa));
-    expect(grupy(warstwyGwiazd())).toEqual(grupy(warstwy));
-    // Ten sam układ z innym podziałem: ziarno, które daje inne gwiazdy, daje też inne grupy
-    expect(grupy(warstwyGwiazd(7))).not.toEqual(grupy(warstwy));
+  it("migające gwiazdy z ziarna: te same przy każdym wywołaniu, inne przy innym ziarnie", () => {
+    const migaja = (ws: Warstwa[]) => ws.map((w) => w.gwiazdy.map((g) => g.miga));
+    expect(migaja(warstwyGwiazd())).toEqual(migaja(warstwy));
+    expect(migaja(warstwyGwiazd(7))).not.toEqual(migaja(warstwy));
   });
 
-  it("grupy gasną w różnych rytmach: różne okresy, nie wielokrotność, druga zaczyna w innym miejscu cyklu", () => {
-    const [a, b] = MIGANIE;
-    expect(a.okresMs).not.toBe(b.okresMs);
-    expect(b.okresMs % a.okresMs).not.toBe(0);
-    expect(a.okresMs % b.okresMs).not.toBe(0);
-    expect(a.opoznienieMs).not.toBe(b.opoznienieMs);
-    for (const m of MIGANIE) {
+  it("dwa rytmy rozdane między warstwy; warstwy z tym samym rytmem gasną w innych chwilach", () => {
+    const okresy = [...new Set(warstwy.map((w) => w.miganie.okresMs))];
+    expect(okresy).toHaveLength(2);
+    expect(okresy[0] % okresy[1]).not.toBe(0);
+    expect(okresy[1] % okresy[0]).not.toBe(0);
+    for (const w of warstwy) {
       // Opóźnienie ujemne (start w środku cyklu, bez czekania), mniejsze niż okres
-      expect(m.opoznienieMs).toBeLessThanOrEqual(0);
-      expect(-m.opoznienieMs).toBeLessThan(m.okresMs);
+      expect(w.miganie.opoznienieMs).toBeLessThanOrEqual(0);
+      expect(-w.miganie.opoznienieMs).toBeLessThan(w.miganie.okresMs);
     }
+    // Zgaszenie trwa 14 % okresu (app/globals.css): przesunięcie cyklu o więcej, więc zgaszenia się nie nakładają
+    for (const [i, a] of warstwy.entries())
+      for (const b of warstwy.slice(i + 1)) {
+        if (a.miganie.okresMs !== b.miganie.okresMs) continue;
+        const P = a.miganie.okresMs;
+        const d = (((a.miganie.opoznienieMs - b.miganie.opoznienieMs) % P) + P) % P;
+        expect(Math.min(d, P - d)).toBeGreaterThan(0.14 * P);
+      }
   });
 });
 
 describe("obrazek warstwy", () => {
   it("SVG z kwadratami bez wygładzania, jako adres data: (CSP pozwala na obrazki data:)", () => {
-    const url = obrazWarstwy(warstwy[0]);
+    const url = obrazyWarstwy(warstwy[0]).tlo;
     expect(url.startsWith('url("data:image/svg+xml,')).toBe(true);
     const svg = decodeURIComponent(url.slice('url("data:image/svg+xml,'.length, -2));
     expect(svg).toContain('shape-rendering="crispEdges"');
-    expect(svg.match(/<rect /g)).toHaveLength(warstwy[0].gwiazdy.length);
+    expect(svg.match(/<rect /g)).toHaveLength(warstwy[0].gwiazdy.filter((g) => !g.miga).length);
     expect(svg).toContain(`width="${warstwy[0].kafel}" height="${warstwy[0].kafel}"`);
     // Cudzysłowy z SVG zakodowane, więc nie zamykają url("...") w stylu
     expect(url.slice('url("'.length, -2)).not.toContain('"');
-  });
-
-  it("obrazki grup razem to cała warstwa: każda gwiazda w dokładnie jednym, w tym samym miejscu i kolorze", () => {
-    const kwadraty = (url: string) => decodeURIComponent(url.slice('url("data:image/svg+xml,'.length, -2)).match(/<rect [^>]*\/>/g) ?? [];
-    for (const w of warstwy) {
-      const grupy = Array.from({ length: GRUPY }, (_, g) => kwadraty(obrazWarstwy(w, g)));
-      grupy.forEach((k, g) => expect(k).toHaveLength(w.gwiazdy.filter((x) => x.grupa === g).length));
-      expect(grupy.flat().sort()).toEqual([...kwadraty(obrazWarstwy(w))].sort());
-    }
   });
 
   it("ruch i migotanie gwiazd tylko na dużym ekranie (ten sam warunek co tryb TV) i bez ograniczonego ruchu", () => {
@@ -268,7 +263,7 @@ describe("obrazek warstwy", () => {
     expect(gdzie.length).toBeGreaterThan(0);
     for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${RUCH}`);
     expect(RUCH).toBe(`${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
-    // Obie animacje są w tym bloku (ruch warstw i migotanie grup)
+    // Obie animacje są w tym bloku (ruch warstw i migotanie)
     expect(new Set(gdzie.map((b) => b.at(-1)))).toEqual(new Set([".gwiazdy-warstwa", ".gwiazdy-miga"]));
   });
 });

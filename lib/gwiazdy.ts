@@ -35,30 +35,27 @@ export function przesuniecieStartu(czasKlatki: number, start: number, opoznienie
 // Kiedy gwiazdy jadą (i migają): ten sam warunek co blok animacji w app/globals.css
 export const RUCH = `${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`;
 
-export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string; grupa: number };
-export type Warstwa = { kafel: number; predkosc: number; gwiazdy: Gwiazda[] };
+export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string; miga: boolean };
+export type Miganie = { okresMs: number; opoznienieMs: number };
+export type Warstwa = { kafel: number; predkosc: number; miganie: Miganie; gwiazdy: Gwiazda[] };
 
-type Opis = { kafel: number; predkosc: number; ile: number; rozmiary: number[]; jasnosc: [number, number] };
+type Opis = { kafel: number; predkosc: number; ile: number; rozmiary: number[]; jasnosc: [number, number]; miganie: Miganie };
 
 // Od najdalszej: mniejsze i ciemniejsze gwiazdy jadą wolniej (piksele CSS na sekundę). Kafel to całe piksele, więc
 // po przejechaniu całego kafla warstwa wygląda dokładnie jak na początku i pętla nie skacze. Gęstość jak na makiecie
 // (ok. 125 gwiazd na milion pikseli, czyli ok. 260 na ekranie 1920×1080). Jasność najwyżej połowa pełnego koloru:
 // gwiazdy nie mogą konkurować z napisami.
+// Migotanie jak w starych automatach: w każdej warstwie co MIGA_CO gwiazda co chwilę na moment twardo gaśnie
+// (app/globals.css, @keyframes gwiazdy-miga), reszta świeci stale. Migające gwiazdy warstwy to osobna warstwa
+// kompozytora na cały ekran, której pamięć rośnie z liczbą pikseli ekranu, więc w każdej warstwie miga tylko jedna
+// grupa. Dwa rytmy rozdane między warstwy (dalsza i bliższa co 1,6 s, ale w innych miejscach cyklu, środkowa co 2,3 s),
+// więc gwiazdy gasną przeważnie w różnych chwilach.
 export const OPISY: Opis[] = [
-  { kafel: 512, predkosc: 15, ile: 18, rozmiary: [2], jasnosc: [0.18, 0.3] },
-  { kafel: 640, predkosc: 30, ile: 15, rozmiary: [2, 3], jasnosc: [0.25, 0.38] },
-  { kafel: 768, predkosc: 60, ile: 12, rozmiary: [3, 4], jasnosc: [0.32, 0.45] },
+  { kafel: 512, predkosc: 15, ile: 18, rozmiary: [2], jasnosc: [0.18, 0.3], miganie: { okresMs: 1600, opoznienieMs: 0 } },
+  { kafel: 640, predkosc: 30, ile: 15, rozmiary: [2, 3], jasnosc: [0.25, 0.38], miganie: { okresMs: 2300, opoznienieMs: -700 } },
+  { kafel: 768, predkosc: 60, ile: 12, rozmiary: [3, 4], jasnosc: [0.32, 0.45], miganie: { okresMs: 1600, opoznienieMs: -700 } },
 ];
-
-// Migotanie jak w starych automatach: w każdej warstwie gwiazdy są w trzech grupach. Grupa 0 świeci stale,
-// a grupy 1 i 2 co chwilę na moment twardo gasną (app/globals.css, @keyframes gwiazdy-miga), każda w swoim rytmie.
-// Okresy nie są swoją wielokrotnością, a druga grupa zaczyna w innym miejscu cyklu, więc grupy gasną przeważnie
-// w różnych chwilach. Każda migająca grupa to osobna warstwa kompozytora, dlatego grupa 0 nie miga.
-export const MIGANIE = [
-  { okresMs: 1600, opoznienieMs: 0 },
-  { okresMs: 2300, opoznienieMs: -700 },
-];
-export const GRUPY = MIGANIE.length + 1;
+export const MIGA_CO = 3;
 
 // Głównie przygaszona biel, trochę czerwieni diod i żółci (kolory ze strony), jak na makiecie
 const KOLORY: { rgb: [number, number, number]; udzial: number }[] = [
@@ -92,7 +89,7 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
     los = n;
     return x;
   };
-  const warstwy = OPISY.map(({ kafel, predkosc, ile, rozmiary, jasnosc }) => {
+  const warstwy = OPISY.map(({ kafel, predkosc, ile, rozmiary, jasnosc, miganie }) => {
     const gwiazdy: Gwiazda[] = [];
     for (let proba = 0; gwiazdy.length < ile && proba < ile * 50; proba++) {
       const rozmiar = rozmiary[Math.floor(nast() * rozmiary.length)];
@@ -102,32 +99,35 @@ export function warstwyGwiazd(ziarno = ZIARNO): Warstwa[] {
       const j = jasnosc[0] + nast() * (jasnosc[1] - jasnosc[0]);
       const k = kolor(nast(), j);
       if (gwiazdy.some((g) => Math.max(odleglosc(g.x, x, kafel), odleglosc(g.y, y, kafel)) < ODSTEP)) continue;
-      gwiazdy.push({ x, y, rozmiar, kolor: k, grupa: 0 });
+      gwiazdy.push({ x, y, rozmiar, kolor: k, miga: false });
     }
-    return { kafel, predkosc, gwiazdy };
+    return { kafel, predkosc, miganie, gwiazdy };
   });
-  // Grupy migotania losowane dopiero po całym układzie, więc układ jest ten sam co bez migotania. Kolejność gwiazd
-  // przetasowana, a grupy rozdane po kolei: w każdej warstwie grupy są równe (różnią się najwyżej o jedną gwiazdę).
+  // Migające gwiazdy losowane dopiero po całym układzie, więc układ jest ten sam co bez migotania. Kolejność gwiazd
+  // przetasowana i miga co MIGA_CO gwiazda z tej kolejności: dokładnie co trzecia, rozrzucone po kaflu.
   for (const w of warstwy) {
     const kolejnosc = w.gwiazdy.map((_, i) => i);
     for (let i = kolejnosc.length - 1; i > 0; i--) {
       const j = Math.floor(nast() * (i + 1));
       [kolejnosc[i], kolejnosc[j]] = [kolejnosc[j], kolejnosc[i]];
     }
-    kolejnosc.forEach((g, i) => (w.gwiazdy[g].grupa = i % GRUPY));
+    kolejnosc.forEach((g, i) => (w.gwiazdy[g].miga = i % MIGA_CO === 0));
   }
   return warstwy;
 }
 
-// Kafel warstwy (albo jednej jej grupy migotania) jako obrazek SVG (kwadraty bez wygładzania krawędzi),
-// gotowy do background-image
-export function obrazWarstwy(w: Warstwa, grupa?: number) {
-  const kwadraty = w.gwiazdy
-    .filter((g) => grupa === undefined || g.grupa === grupa)
-    .map((g) => `<rect x="${g.x}" y="${g.y}" width="${g.rozmiar}" height="${g.rozmiar}" fill="${g.kolor}"/>`)
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w.kafel}" height="${w.kafel}" shape-rendering="crispEdges">${kwadraty}</svg>`;
+// Kafel z podanymi gwiazdami jako obrazek SVG (kwadraty bez wygładzania krawędzi), gotowy do background-image
+function obraz(kafel: number, gwiazdy: Gwiazda[]) {
+  const kwadraty = gwiazdy.map((g) => `<rect x="${g.x}" y="${g.y}" width="${g.rozmiar}" height="${g.rozmiar}" fill="${g.kolor}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${kafel}" height="${kafel}" shape-rendering="crispEdges">${kwadraty}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// Obrazki warstwy: tło samej warstwy (gwiazdy świecące stale) i obrazek migających gwiazd (dziecko warstwy z animacją
+// przezroczystości). Każda gwiazda dokładnie w jednym z nich: dodatkowe dziecko bez migotania też byłoby osobną
+// warstwą kompozytora (nachodzi na migające), więc stałe gwiazdy są w tle warstwy.
+export function obrazyWarstwy(w: Warstwa) {
+  return { tlo: obraz(w.kafel, w.gwiazdy.filter((g) => !g.miga)), miga: obraz(w.kafel, w.gwiazdy.filter((g) => g.miga)) };
 }
 
 // Jedno okrążenie warstwy: o cały kafel w dół, po 1 pikselu co krokMs
