@@ -257,6 +257,25 @@ describe("obrazek warstwy", () => {
     expect(url.slice('url("'.length, -2)).not.toContain('"');
   });
 
+  it("tło warstwy i obrazek migający razem to cała warstwa: każda gwiazda dokładnie raz, migające tylko w migającym", () => {
+    // Kwadraty z obrazka jako [x, y, rozmiar, kolor]
+    const kwadraty = (url: string) =>
+      [...decodeURIComponent(url.slice('url("data:image/svg+xml,'.length, -2)).matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="\3" fill="(rgb\([\d,]+\))"\/>/g)].map((m) =>
+        [Number(m[1]), Number(m[2]), Number(m[3]), m[4]].join(" "),
+      );
+    const opis = (g: Warstwa["gwiazdy"][number]) => [g.x, g.y, g.rozmiar, g.kolor].join(" ");
+    for (const w of warstwy) {
+      const { tlo, miga } = obrazyWarstwy(w);
+      const wTle = kwadraty(tlo);
+      const migajace = kwadraty(miga);
+      expect([...wTle, ...migajace].sort()).toEqual(w.gwiazdy.map(opis).sort());
+      expect(new Set([...wTle, ...migajace]).size).toBe(w.gwiazdy.length);
+      expect(migajace.sort()).toEqual(w.gwiazdy.filter((g) => g.miga).map(opis).sort());
+      expect(wTle.sort()).toEqual(w.gwiazdy.filter((g) => !g.miga).map(opis).sort());
+      expect(migajace.length).toBeGreaterThan(0);
+    }
+  });
+
   it("ruch i migotanie gwiazd tylko na dużym ekranie (ten sam warunek co tryb TV) i bez ograniczonego ruchu", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
     const gdzie = otoczenie(css, /^animation(-name)?\s*:.*\bgwiazdy(-miga)?\b/);
