@@ -2,6 +2,7 @@
 // dalsze wolniej od bliższych (paralaksa), a część z nich miga jak na starych automatach. Każda warstwa to kafel
 // powtarzany na całym ekranie. Układ pochodzi z generatora z ziarnem, więc serwer i przeglądarka rysują to samo,
 // a strona wygląda tak samo przy każdym wejściu.
+import { DUZY_EKRAN } from "./atrakcja";
 import { losuj } from "./demo";
 
 // Każda warstwa przesuwa się zawsze o 1 piksel CSS, tylko co inny czas: przy 60 Hz bliższa co klatkę, środkowa
@@ -12,6 +13,27 @@ import { losuj } from "./demo";
 // Animacja zaczyna się więc o pół klatki 120 Hz wcześniej: każde przesunięcie wypada w połowie między klatkami
 // 120 Hz, a przy 60 Hz co najmniej ćwierć klatki od każdej z nich.
 export const FAZA_MS = 1000 / 240;
+
+// Faza jest dobra na starcie, ale klatki przychodzą w rytmie ekranu, a ten nigdy nie jest dokładnie 60 Hz (np. 16,666 ms,
+// 59,94 Hz w telewizorach, ±50 ppm w zwykłych ekranach): chwile klatek powoli odjeżdżają od połowy między przesunięciami
+// i po minucie–dwóch trafiają w ich granice, a wtedy znowu wychodzą skoki 0 i 2 px na zmianę. Strona co KOREKTA_CO_MS
+// sprawdza więc fazę w chwili klatki i gdy odjechała o ponad KOREKTA_PROG_MS, przesuwa start animacji o ten błąd.
+// Przesunięcie nie wychodzi poza bieżącą połowę klatki 120 Hz, a przesunięcia warstw wypadają zawsze na granicach
+// takich połówek, więc korekta nie rusza gwiazd w tej klatce; prędkość dopasowuje się do ekranu (przy 59,94 Hz 59,94 px/s).
+export const KOREKTA_CO_MS = 2000;
+export const KOREKTA_PROG_MS = 1;
+
+// O ile przesunąć start animacji ruchu (ms, 0 gdy faza mieści się w progu). czasKlatki i start na tej samej osi czasu
+// (document.timeline), opoznienie to animation-delay animacji.
+export function przesuniecieStartu(czasKlatki: number, start: number, opoznienie: number) {
+  const siatka = 2 * FAZA_MS;
+  const faza = (((czasKlatki - start - opoznienie) % siatka) + siatka) % siatka;
+  const blad = faza - FAZA_MS;
+  return Math.abs(blad) > KOREKTA_PROG_MS ? blad : 0;
+}
+
+// Kiedy gwiazdy jadą (i migają): ten sam warunek co blok animacji w app/globals.css
+export const RUCH = `${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`;
 
 export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string; grupa: number };
 export type Warstwa = { kafel: number; predkosc: number; gwiazdy: Gwiazda[] };

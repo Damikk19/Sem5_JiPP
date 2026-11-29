@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DUZY_EKRAN } from "@/lib/atrakcja";
 import { losuj } from "@/lib/demo";
-import { FAZA_MS, GRUPY, MIGANIE, OPISY, obrazWarstwy, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
+import { FAZA_MS, GRUPY, KOREKTA_CO_MS, KOREKTA_PROG_MS, MIGANIE, OPISY, obrazWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
 
-// Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek, pętla bez skoku,
-// dalsze wolniej, migające grupy z ziarna
+// Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek (także gdy zegar ekranu
+// rozjeżdża się z zegarem animacji), pętla bez skoku, dalsze wolniej, migające grupy z ziarna
 
 // Nagłówki bloków (@media, selektor), w których stoi każda deklaracja CSS pasująca do wzorca
 function otoczenie(css: string, wzor: RegExp) {
@@ -98,31 +98,64 @@ describe("układ gwiazd", () => {
   });
 });
 
-// Położenie warstwy (piksele w dół) w chwili klatki t (ms od startu animacji), liczone tak jak przeglądarka liczy
-// animację steps(kroki) o czasie czasMs zaczętą z opóźnieniem -faza
-function polozenie(w: Warstwa, t: number, faza = FAZA_MS) {
+// Położenie warstwy (piksele w dół) w chwili t na osi czasu animacji, gdy animacja zaczęła się w chwili start,
+// liczone tak jak przeglądarka liczy animację steps(kroki) o czasie czasMs z opóźnieniem -faza
+function polozenie(w: Warstwa, t: number, start = 0, faza = FAZA_MS) {
   const { kroki, czasMs } = ruchWarstwy(w);
-  return Math.floor((((t + faza) % czasMs) / czasMs) * kroki) * (w.kafel / kroki);
+  return Math.floor(((((t - start + faza) % czasMs) + czasMs) % czasMs / czasMs) * kroki) * (w.kafel / kroki);
 }
 
-// Przesunięcia między kolejnymi klatkami odświeżania hz przez ms: każda klatka przychodzi do ±drganie ms
-// od swojej równej chwili (stałe pseudolosowe odchylenia, więc test zawsze liczy to samo)
-function skoki(w: Warstwa, hz: number, ms: number, drganie: number, faza = FAZA_MS) {
-  let los = 7;
-  const t = Array.from({ length: Math.floor((ms * hz) / 1000) }, (_, k) => {
-    const [x, n] = losuj(los);
-    los = n;
-    return (k * 1000) / hz + (x * 2 - 1) * drganie;
-  });
-  const y = t.map((tk) => polozenie(w, Math.max(0, tk), faza));
-  return y.slice(1).map((v, k) => (((v - y[k]) % w.kafel) + w.kafel) % w.kafel);
+// Ekran z własnym zegarem: klatka co okresMs (zegar ekranu nigdy nie chodzi równo z zegarem animacji), czas każdej
+// klatki z szumem do ±szumMs (stałe pseudolosowe odchylenia, test zawsze liczy to samo). Z korektą strona co
+// KOREKTA_CO_MS w klatce przesuwa start animacji według przesuniecieStartu, jak app/gwiazdy.tsx. Zdarzenie to klatka,
+// w której rytm nie jest równy: skok o więcej niż 1 px albo przesunięcie po innej liczbie klatek niż n (n klatek
+// ekranu na piksel; przy 1 klatce na piksel każdy skok inny niż 1 px). Zwraca też, czy korekta kiedyś ruszyła gwiazdy.
+function symuluj(w: Warstwa, okresMs: number, czasMs: number, { szumMs = 0.1, korekta = true, faza = FAZA_MS } = {}) {
+  const n = Math.round(1000 / okresMs / w.predkosc);
+  let los = 11;
+  let start = 0;
+  let poprz: number | null = null;
+  let odOstatniego: number | null = null;
+  let zdarzen = 0;
+  let korekt = 0;
+  let korektaRuszyla = false;
+  let ostatniaKorekta = 0;
+  for (let k = 0; k * okresMs < czasMs; k++) {
+    const [x, nast] = losuj(los);
+    los = nast;
+    const t = k * okresMs + (x * 2 - 1) * szumMs;
+    if (korekta && t - ostatniaKorekta >= KOREKTA_CO_MS) {
+      ostatniaKorekta = t;
+      const p = przesuniecieStartu(t, start, -faza);
+      if (p !== 0) {
+        korekt++;
+        if (polozenie(w, t, start + p, faza) !== polozenie(w, t, start, faza)) korektaRuszyla = true;
+        start += p;
+      }
+    }
+    const y = polozenie(w, t, start, faza);
+    if (poprz !== null) {
+      const d = (((y - poprz) % w.kafel) + w.kafel) % w.kafel;
+      if (odOstatniego !== null) odOstatniego++;
+      if (d > 1 || (n === 1 && d === 0)) zdarzen++;
+      if (d === 1) {
+        if (odOstatniego !== null && odOstatniego !== n) zdarzen++;
+        odOstatniego = 0;
+      }
+    }
+    poprz = y;
+  }
+  return { zdarzen, korekt, korektaRuszyla };
 }
 
-// Co ile klatek warstwa przesuwa się o piksel (odstępy między kolejnymi przesunięciami)
-function odstepy(d: number[]) {
-  const ruchy = d.flatMap((v, k) => (v > 0 ? [k] : []));
-  return new Set(ruchy.slice(1).map((k, i) => k - ruchy[i]));
-}
+// Ekrany z zegarem innym niż zegar animacji: 16,666 ms (headless Chrome), telewizor 59,94 Hz, zwykły ekran 60 Hz
+// −50 ppm i 120 Hz (MacBook) +50 ppm
+const EKRANY: [string, number][] = [
+  ["16,666 ms", 16.666],
+  ["59,94 Hz", 1000 / 59.94],
+  ["60 Hz −50 ppm", (1000 / 60) * 1.00005],
+  ["120 Hz +50 ppm", 1000 / 120 / 1.00005],
+];
 
 describe("ruch warstw", () => {
   it("okrążenie to cały kafel po 1 pikselu, więc koniec pętli wygląda jak początek", () => {
@@ -141,23 +174,37 @@ describe("ruch warstw", () => {
     expect(warstwy.map((w) => 60 / w.predkosc)).toEqual([4, 2, 1]);
   });
 
-  it("przy 60 i 120 Hz każda warstwa jedzie po 1 px w równym rytmie, także przy nierównych klatkach (±1 ms)", () => {
-    for (const hz of [60, 120]) {
+  it("przez 10 min przy zegarze ekranu innym niż zegar animacji każda warstwa jedzie po 1 px w równym rytmie", () => {
+    for (const [, okres] of EKRANY) {
       for (const w of warstwy) {
-        const d = skoki(w, hz, 40_000, 1);
-        expect(new Set(d)).toEqual(new Set([0, 1].slice(hz / w.predkosc === 1 ? 1 : 0)));
-        // Zawsze tyle samo klatek między przesunięciami: 4/2/1 przy 60 Hz, 8/4/2 przy 120 Hz
-        expect(odstepy(d)).toEqual(new Set([hz / w.predkosc]));
-        // Prędkość: piksele na sekundę
-        expect(d.reduce((s, v) => s + v, 0) / ((d.length / hz) * w.predkosc)).toBeCloseTo(1, 2);
+        const r = symuluj(w, okres, 600_000);
+        expect(r.zdarzen).toBe(0);
+        // Korekta była potrzebna, a sama nigdy nie przesunęła gwiazd
+        expect(r.korekt).toBeGreaterThan(0);
+        expect(r.korektaRuszyla).toBe(false);
       }
     }
   });
 
-  it("bez przesunięcia fazy te same nierówne klatki dają skoki o 0 i 2 px", () => {
-    const bliska = warstwy[2];
-    expect(new Set(skoki(bliska, 60, 10_000, 1, 0))).toEqual(new Set([0, 1, 2]));
-    expect(odstepy(skoki(warstwy[0], 120, 10_000, 1, 0)).size).toBeGreaterThan(1);
+  it("bez korekty fazy ten sam rytm po kilku minutach się psuje (klatki trafiają w granice przesunięć)", () => {
+    for (const [, okres] of EKRANY) expect(symuluj(warstwy[2], okres, 600_000, { korekta: false }).zdarzen).toBeGreaterThan(0);
+  });
+
+  it("bez przesunięcia fazy nawet ekran z idealnym zegarem daje skoki 0 i 2 px na zmianę", () => {
+    expect(symuluj(warstwy[2], 1000 / 60, 10_000, { korekta: false, faza: 0 }).zdarzen).toBeGreaterThan(0);
+    expect(symuluj(warstwy[0], 1000 / 120, 10_000, { korekta: false, faza: 0 }).zdarzen).toBeGreaterThan(0);
+  });
+
+  it("korekta: przesunięcie najwyżej o pół klatki 120 Hz, w progu 1 ms bez zmian", () => {
+    for (let t = 0; t < 100; t += 0.37) {
+      const p = przesuniecieStartu(t, 0, -FAZA_MS);
+      expect(Math.abs(p)).toBeLessThanOrEqual(FAZA_MS + 1e-9);
+      // Po przesunięciu faza wraca dokładnie na FAZA_MS
+      expect(przesuniecieStartu(t, p, -FAZA_MS)).toBe(0);
+    }
+    expect(przesuniecieStartu(1000, 0, -FAZA_MS)).toBe(0);
+    expect(przesuniecieStartu(1000 + KOREKTA_PROG_MS * 0.9, 0, -FAZA_MS)).toBe(0);
+    expect(przesuniecieStartu(1000 + KOREKTA_PROG_MS * 1.1, 0, -FAZA_MS)).toBeCloseTo(KOREKTA_PROG_MS * 1.1, 9);
   });
 });
 
@@ -219,7 +266,8 @@ describe("obrazek warstwy", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
     const gdzie = otoczenie(css, /^animation(-name)?\s*:.*\bgwiazdy(-miga)?\b/);
     expect(gdzie.length).toBeGreaterThan(0);
-    for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
+    for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${RUCH}`);
+    expect(RUCH).toBe(`${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
     // Obie animacje są w tym bloku (ruch warstw i migotanie grup)
     expect(new Set(gdzie.map((b) => b.at(-1)))).toEqual(new Set([".gwiazdy-warstwa", ".gwiazdy-miga"]));
   });
