@@ -95,7 +95,7 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 - `app/demo.tsx`, `lib/atrakcja.ts`, `lib/demo.ts` - ekran pokazowy na dużym ekranie: 30 s po pierwszych danych rankingu (a przy pierwszym wejściu po końcu testu pamięci) bez gier, kliknięć i klawiszy w kółko demo gry (bot gra, aż straci ostatnie życie, najwyżej 20 s), GAME OVER i 20 s tabeli. Licznik 30 s rusza od nowa także po zniknięciu przeszkód (małe okno, ograniczony ruch, brak połączenia, karta w tle, ekran rekordu, test pamięci)
 - `lib/dzwiek.ts` - dźwięk 8-bit z Web Audio (domyślnie wyłączony, przycisk pod zachętą)
 - `app/kineskop.tsx`, `lib/kineskop.ts` - linie kineskopu nad całą stroną, liczone w pikselach ekranu (równe przy każdej skali i powiększeniu)
-- `app/gwiazdy.tsx`, `lib/gwiazdy.ts` - gwiazdy w tle strony rankingu, na dużym ekranie jadą w dół po 1 pikselu w rytmie klatek (15, 30 i 60 px/s), a część z nich miga jak na starym automacie
+- `app/gwiazdy.tsx`, `lib/gwiazdy.ts` - gwiazdy w tle strony rankingu, na dużym ekranie jadą w dół po 1 pikselu w rytmie klatek (15, 30 i 60 px/s, faza poprawiana co ok. 2 s), a co trzecia miga jak na starym automacie
 - `app/test-pamieci.tsx`, `lib/test-pamieci.ts` - test pamięci przy pierwszym wejściu w karcie, jak automat po włączeniu (ok. 2 s, klik albo klawisz pomija)
 - `lib/odswiezanie.ts` - które gry są nowe i jak często pytać API (po godzinie bez gier co 30 min, żeby baza mogła zasnąć)
 - `db/schema.sql` - tabela `scores` i indeksy
@@ -113,7 +113,7 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 - `tests/zapisNeon.test.ts` - zapis przez prawdziwy sterownik Neon (bez sieci): blokada i zapis idą razem jako jedna transakcja
 - `tests/odswiezanie.test.ts` - które gry migają (także po usunięciu wpisu) i tempo odpytywania
 - `tests/rekord.test.ts`, `tests/atrakcja.test.ts`, `tests/demo.test.ts`, `tests/dzwiek.test.ts`, `tests/flip.test.ts` - kiedy jest rekord, pętla pokazu (granice faz, przerwanie w każdej fazie), symulacja demo (koniec partii, długość rund dobrana na 500 partiach bota), nuty i obwiednia dźwięku, przesunięcia wierszy (także przy powiększeniu)
-- `tests/test-pamieci.test.ts`, `tests/gwiazdy.test.ts`, `tests/kineskop.test.ts` - kiedy pokazać test pamięci i kolejność jego linii, stały układ gwiazd, ruch po 1 px w równym rytmie przy 60 i 120 Hz (także przy nierównych klatkach), pętla bez skoku i grupy migotania z ziarna, linie kineskopu na całych pikselach przy każdej skali ekranu
+- `tests/test-pamieci.test.ts`, `tests/gwiazdy.test.ts`, `tests/kineskop.test.ts` - kiedy pokazać test pamięci i kolejność jego linii, stały układ gwiazd, ruch po 1 px w równym rytmie przez 10 min przy zegarze ekranu innym niż zegar animacji (16,666 ms, 59,94 Hz, 60 i 120 Hz ±50 ppm) dzięki korekcie fazy, pętla bez skoku, migające gwiazdy z ziarna i podział na tło warstwy i obrazek migający, linie kineskopu na całych pikselach przy każdej skali ekranu
 - `tests/log.test.ts` - hasło do bazy nie trafia do logów
 - `tests/usunWynik.test.ts` - skrypt usuwania wysyła klucz admina tylko na adres wyniku
 
