@@ -6,7 +6,7 @@
 // i migają, a kiedy stoją, decyduje CSS (tylko duży ekran i bez ograniczonego ruchu); tutaj zatrzymanie, gdy karta
 // jest w tle, i korekta fazy ruchu. Migające gwiazdy są w środku swojej warstwy, więc jadą razem z nią.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { FAZA_MS, KOREKTA_CO_MS, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
+import { FAZA_MS, KOREKTA_CO_MS, korygujFaze, obrazyWarstwy, RUCH, ruchWarstwy, warstwyGwiazd } from "@/lib/gwiazdy";
 import { useMedia, useWidoczna } from "./przegladarka";
 
 const WARSTWY = warstwyGwiazd().map((w) => {
@@ -44,14 +44,9 @@ export default function Gwiazdy() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sprawdz = () => {
       const teraz = document.timeline.currentTime;
-      const animacje = [...(pole.current?.querySelectorAll(".gwiazdy-warstwa") ?? [])]
-        .map((e) => e.getAnimations()[0])
-        .filter((a) => a?.playState === "running" && typeof a.startTime === "number");
-      if (typeof teraz === "number" && animacje.length > 0) {
-        const pierwsza = animacje[0];
-        const p = przesuniecieStartu(teraz, pierwsza.startTime as number, Number(pierwsza.effect?.getTiming().delay ?? 0));
-        // Wszystkie warstwy o tyle samo: zostają zgrane ze sobą
-        if (p !== 0) for (const a of animacje) a.startTime = (a.startTime as number) + p;
+      if (typeof teraz === "number") {
+        const animacje = [...(pole.current?.querySelectorAll(".gwiazdy-warstwa") ?? [])].flatMap((e) => e.getAnimations().slice(0, 1));
+        korygujFaze(animacje, teraz);
       }
       timer = setTimeout(() => {
         klatka = requestAnimationFrame(sprawdz);

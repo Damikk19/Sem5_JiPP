@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DUZY_EKRAN } from "@/lib/atrakcja";
 import { losuj } from "@/lib/demo";
-import { FAZA_MS, KOREKTA_CO_MS, KOREKTA_PROG_MS, MIGA_CO, OPISY, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
+import { type AnimacjaRuchu, FAZA_MS, KOREKTA_CO_MS, KOREKTA_PROG_MS, korygujFaze, MIGA_CO, OPISY, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
 
 // Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek (także gdy zegar ekranu
 // rozjeżdża się z zegarem animacji), pętla bez skoku, dalsze wolniej, migające grupy z ziarna
@@ -105,20 +105,28 @@ function polozenie(w: Warstwa, t: number, start = 0, faza = FAZA_MS) {
   return Math.floor(((((t - start + faza) % czasMs) + czasMs) % czasMs / czasMs) * kroki) * (w.kafel / kroki);
 }
 
+// Animacje ruchu trzech warstw jak w przeglądarce (start, stan, opóźnienie -faza), poprawiane tą samą funkcją co
+// w app/gwiazdy.tsx
+const animacjeRuchu = (faza = FAZA_MS): AnimacjaRuchu[] =>
+  warstwy.map(() => ({ startTime: 0, playState: "running", effect: { getTiming: () => ({ delay: -faza }) } }));
+
 // Ekran z własnym zegarem: klatka co okresMs (zegar ekranu nigdy nie chodzi równo z zegarem animacji), czas każdej
 // klatki z szumem do ±szumMs (stałe pseudolosowe odchylenia, test zawsze liczy to samo). Z korektą strona co
-// KOREKTA_CO_MS w klatce przesuwa start animacji według przesuniecieStartu, jak app/gwiazdy.tsx. Zdarzenie to klatka,
-// w której rytm nie jest równy: skok o więcej niż 1 px albo przesunięcie po innej liczbie klatek niż n (n klatek
-// ekranu na piksel; przy 1 klatce na piksel każdy skok inny niż 1 px). Zwraca też, czy korekta kiedyś ruszyła gwiazdy.
-function symuluj(w: Warstwa, okresMs: number, czasMs: number, { szumMs = 0.1, korekta = true, faza = FAZA_MS } = {}) {
-  const n = Math.round(1000 / okresMs / w.predkosc);
+// KOREKTA_CO_MS w klatce woła korygujFaze na animacjach wszystkich warstw, jak app/gwiazdy.tsx. Zdarzenie to klatka,
+// w której rytm warstwy nie jest równy: skok o więcej niż 1 px albo przesunięcie po innej liczbie klatek niż n (n klatek
+// ekranu na piksel; przy 1 klatce na piksel każdy skok inny niż 1 px), liczone także w klatce korekty. Zwraca zdarzenia
+// każdej warstwy, liczbę korekt i to, czy korekta kiedyś ruszyła gwiazdy albo rozjechała warstwy.
+function symuluj(okresMs: number, czasMs: number, { szumMs = 0.1, korekta = true, faza = FAZA_MS } = {}) {
+  const animacje = animacjeRuchu(faza);
+  const start = (j: number) => animacje[j].startTime as number;
+  const n = warstwy.map((w) => Math.round(1000 / okresMs / w.predkosc));
+  const zdarzen = warstwy.map(() => 0);
+  const poprz: (number | null)[] = warstwy.map(() => null);
+  const odOstatniego: (number | null)[] = warstwy.map(() => null);
   let los = 11;
-  let start = 0;
-  let poprz: number | null = null;
-  let odOstatniego: number | null = null;
-  let zdarzen = 0;
   let korekt = 0;
   let korektaRuszyla = false;
+  let rozjechane = false;
   let ostatniaKorekta = 0;
   for (let k = 0; k * okresMs < czasMs; k++) {
     const [x, nast] = losuj(los);
@@ -126,26 +134,27 @@ function symuluj(w: Warstwa, okresMs: number, czasMs: number, { szumMs = 0.1, ko
     const t = k * okresMs + (x * 2 - 1) * szumMs;
     if (korekta && t - ostatniaKorekta >= KOREKTA_CO_MS) {
       ostatniaKorekta = t;
-      const p = przesuniecieStartu(t, start, -faza);
-      if (p !== 0) {
-        korekt++;
-        if (polozenie(w, t, start + p, faza) !== polozenie(w, t, start, faza)) korektaRuszyla = true;
-        start += p;
-      }
+      const przed = warstwy.map((w, j) => polozenie(w, t, start(j), faza));
+      if (korygujFaze(animacje, t) !== 0) korekt++;
+      if (warstwy.some((w, j) => polozenie(w, t, start(j), faza) !== przed[j])) korektaRuszyla = true;
+      if (new Set(animacje.map((a) => a.startTime)).size !== 1) rozjechane = true;
     }
-    const y = polozenie(w, t, start, faza);
-    if (poprz !== null) {
-      const d = (((y - poprz) % w.kafel) + w.kafel) % w.kafel;
-      if (odOstatniego !== null) odOstatniego++;
-      if (d > 1 || (n === 1 && d === 0)) zdarzen++;
-      if (d === 1) {
-        if (odOstatniego !== null && odOstatniego !== n) zdarzen++;
-        odOstatniego = 0;
+    warstwy.forEach((w, j) => {
+      const y = polozenie(w, t, start(j), faza);
+      const p = poprz[j];
+      if (p !== null) {
+        const d = (((y - p) % w.kafel) + w.kafel) % w.kafel;
+        if (odOstatniego[j] !== null) odOstatniego[j]!++;
+        if (d > 1 || (n[j] === 1 && d === 0)) zdarzen[j]++;
+        if (d === 1) {
+          if (odOstatniego[j] !== null && odOstatniego[j] !== n[j]) zdarzen[j]++;
+          odOstatniego[j] = 0;
+        }
       }
-    }
-    poprz = y;
+      poprz[j] = y;
+    });
   }
-  return { zdarzen, korekt, korektaRuszyla };
+  return { zdarzen, korekt, korektaRuszyla, rozjechane };
 }
 
 // Ekrany z zegarem innym niż zegar animacji: 16,666 ms (headless Chrome), telewizor 59,94 Hz, zwykły ekran 60 Hz
@@ -176,23 +185,46 @@ describe("ruch warstw", () => {
 
   it("przez 10 min przy zegarze ekranu innym niż zegar animacji każda warstwa jedzie po 1 px w równym rytmie", () => {
     for (const [, okres] of EKRANY) {
-      for (const w of warstwy) {
-        const r = symuluj(w, okres, 600_000);
-        expect(r.zdarzen).toBe(0);
-        // Korekta była potrzebna, a sama nigdy nie przesunęła gwiazd
-        expect(r.korekt).toBeGreaterThan(0);
-        expect(r.korektaRuszyla).toBe(false);
-      }
+      const r = symuluj(okres, 600_000);
+      expect(r.zdarzen).toEqual([0, 0, 0]);
+      // Korekta była potrzebna, sama nigdy nie przesunęła gwiazd i nie rozjechała warstw
+      expect(r.korekt).toBeGreaterThan(0);
+      expect(r.korektaRuszyla).toBe(false);
+      expect(r.rozjechane).toBe(false);
     }
   });
 
   it("bez korekty fazy ten sam rytm po kilku minutach się psuje (klatki trafiają w granice przesunięć)", () => {
-    for (const [, okres] of EKRANY) expect(symuluj(warstwy[2], okres, 600_000, { korekta: false }).zdarzen).toBeGreaterThan(0);
+    for (const [, okres] of EKRANY) expect(symuluj(okres, 600_000, { korekta: false }).zdarzen[2]).toBeGreaterThan(0);
   });
 
   it("bez przesunięcia fazy nawet ekran z idealnym zegarem daje skoki 0 i 2 px na zmianę", () => {
-    expect(symuluj(warstwy[2], 1000 / 60, 10_000, { korekta: false, faza: 0 }).zdarzen).toBeGreaterThan(0);
-    expect(symuluj(warstwy[0], 1000 / 120, 10_000, { korekta: false, faza: 0 }).zdarzen).toBeGreaterThan(0);
+    const r60 = symuluj(1000 / 60, 10_000, { korekta: false, faza: 0 });
+    const r120 = symuluj(1000 / 120, 10_000, { korekta: false, faza: 0 });
+    expect(r60.zdarzen[2]).toBeGreaterThan(0);
+    expect(r120.zdarzen[0]).toBeGreaterThan(0);
+  });
+
+  it("korygujFaze: faza wraca na 1000/240 ms, wszystkie jadące animacje o tyle samo, wstrzymane i bez startu bez zmian", () => {
+    for (const cofniecie of [2, 3.9, -2, -3.9, 2 + 1000 / 120]) {
+      const animacje = animacjeRuchu();
+      animacje.forEach((a) => (a.startTime = 100 - cofniecie));
+      const stoi: AnimacjaRuchu = { startTime: 100, playState: "paused", effect: { getTiming: () => ({ delay: -FAZA_MS }) } };
+      const bez: AnimacjaRuchu = { startTime: null, playState: "running", effect: null };
+      // Klatka w chwili 100 + wielokrotność 1000/60 ms: bez cofnięcia faza byłaby dokładnie FAZA_MS
+      const czas = 100 + 37 * (1000 / 60);
+      const p = korygujFaze([...animacje, stoi, bez], czas);
+      // Przesunięcie to cofnięcie sprowadzone do ±pół klatki 120 Hz (2 + 1000/120 ms daje te same 2 ms)
+      expect(p).toBeCloseTo(((((cofniecie + FAZA_MS) % (1000 / 120)) + 1000 / 120) % (1000 / 120)) - FAZA_MS, 9);
+      for (const a of animacje) {
+        expect(a.startTime).toBeCloseTo(100 - cofniecie + p, 9);
+        expect(przesuniecieStartu(czas, a.startTime as number, -FAZA_MS)).toBe(0);
+      }
+      expect(stoi.startTime).toBe(100);
+      expect(bez.startTime).toBe(null);
+    }
+    expect(korygujFaze(animacjeRuchu(), 37 * (1000 / 60))).toBe(0);
+    expect(korygujFaze([], 1000)).toBe(0);
   });
 
   it("korekta: przesunięcie najwyżej o pół klatki 120 Hz, w progu 1 ms bez zmian", () => {

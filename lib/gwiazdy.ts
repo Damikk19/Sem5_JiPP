@@ -32,6 +32,23 @@ export function przesuniecieStartu(czasKlatki: number, start: number, opoznienie
   return Math.abs(blad) > KOREKTA_PROG_MS ? blad : 0;
 }
 
+// Animacja ruchu warstwy: tyle, ile potrzebuje korekta (spełnia to Animation z przeglądarki)
+export type AnimacjaRuchu = {
+  startTime: CSSNumberish | null;
+  readonly playState: string;
+  readonly effect: { getTiming(): { delay?: number } } | null;
+};
+
+// Korekta fazy w klatce o czasie czasKlatki (document.timeline): błąd z pierwszej jadącej animacji ruchu, start
+// wszystkich jadących przesunięty o tyle samo, więc warstwy zostają zgrane. Zwraca przesunięcie (0: bez zmian).
+export function korygujFaze(animacje: AnimacjaRuchu[], czasKlatki: number) {
+  const jada = animacje.filter((a) => a.playState === "running" && typeof a.startTime === "number");
+  if (jada.length === 0) return 0;
+  const p = przesuniecieStartu(czasKlatki, jada[0].startTime as number, Number(jada[0].effect?.getTiming().delay ?? 0));
+  if (p !== 0) for (const a of jada) a.startTime = (a.startTime as number) + p;
+  return p;
+}
+
 // Kiedy gwiazdy jadą (i migają): ten sam warunek co blok animacji w app/globals.css
 export const RUCH = `${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`;
 
