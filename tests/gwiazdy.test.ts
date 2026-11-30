@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DUZY_EKRAN } from "@/lib/atrakcja";
 import { losuj } from "@/lib/demo";
-import { type AnimacjaRuchu, FAZA_MS, KOREKTA_CO_MS, KOREKTA_PROG_MS, korygujFaze, MIGA_CO, OPISY, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
+import { ANIMACJA, type AnimacjaRuchu, FAZA_MS, KOREKTA_CO_MS, KOREKTA_PROG_MS, korygujFaze, MIGA_CO, OPISY, obrazyWarstwy, przesuniecieStartu, RUCH, ruchWarstwy, type Warstwa, warstwyGwiazd } from "@/lib/gwiazdy";
 
 // Gwiazdy w tle (WF-23): stały układ, całe gwiazdy w kaflu, ruch po 1 px w rytmie klatek (także gdy zegar ekranu
 // rozjeżdża się z zegarem animacji), pętla bez skoku, dalsze wolniej, migające grupy z ziarna
@@ -308,12 +308,24 @@ describe("obrazek warstwy", () => {
     }
   });
 
+  it("korekta fazy tylko gdy gwiazdy jadą i są widoczne: RUCH wyklucza każdy warunek, przy którym CSS je chowa", () => {
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+    const chowa = otoczenie(css, /^display\s*:\s*none$/).filter((b) => /(^|[\s,])\.gwiazdy(\s*,|$)/.test(b.at(-1) ?? ""));
+    expect(chowa.length).toBeGreaterThan(0);
+    for (const bloki of chowa) {
+      const warunki = bloki[0].replace(/^@media\s*/, "").split(/\s*,\s*/);
+      expect(warunki.length).toBeGreaterThan(0);
+      for (const w of warunki) expect(RUCH).toContain(`(not ${w})`);
+    }
+    expect(RUCH.startsWith(`${ANIMACJA} and `)).toBe(true);
+  });
+
   it("ruch i migotanie gwiazd tylko na dużym ekranie (ten sam warunek co tryb TV) i bez ograniczonego ruchu", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
     const gdzie = otoczenie(css, /^animation(-name)?\s*:.*\bgwiazdy(-miga)?\b/);
     expect(gdzie.length).toBeGreaterThan(0);
-    for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${RUCH}`);
-    expect(RUCH).toBe(`${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
+    for (const bloki of gdzie) expect(bloki[0]).toBe(`@media ${ANIMACJA}`);
+    expect(ANIMACJA).toBe(`${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`);
     // Obie animacje są w tym bloku (ruch warstw i migotanie)
     expect(new Set(gdzie.map((b) => b.at(-1)))).toEqual(new Set([".gwiazdy-warstwa", ".gwiazdy-miga"]));
   });

@@ -715,8 +715,8 @@ body {
   }
 }
 
-/* Gwiazdy jadą i migają tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu (ten sam warunek to RUCH
-   w lib/gwiazdy.ts, przy nim działa korekta fazy ruchu); poza tym stoją
+/* Gwiazdy jadą i migają tylko na dużym ekranie (warunek trybu TV) i bez ograniczonego ruchu (ten sam warunek to ANIMACJA
+   w lib/gwiazdy.ts; korekta fazy ruchu działa przy nim, gdy gwiazdy nie są schowane); poza tym stoją
    i świecą wszystkie. Każda warstwa i jej migające gwiazdy na osobnych warstwach kompozytora, przesuwane
    i przygaszane bez rysowania od nowa. */
 @media (min-width: 1250px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {

@@ -49,8 +49,11 @@ export function korygujFaze(animacje: AnimacjaRuchu[], czasKlatki: number) {
   return p;
 }
 
-// Kiedy gwiazdy jadą (i migają): ten sam warunek co blok animacji w app/globals.css
-export const RUCH = `${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`;
+// Kiedy gwiazdy jadą i migają: warunek bloku animacji w app/globals.css
+export const ANIMACJA = `${DUZY_EKRAN} and (prefers-reduced-motion: no-preference)`;
+// Kiedy działa korekta fazy: gwiazdy jadą i w ogóle są na ekranie (przy wysokim kontraście i wymuszonych kolorach
+// app/globals.css je chowa, wtedy nie ma czego poprawiać, a pętla tylko zużywałaby procesor)
+export const RUCH = `${ANIMACJA} and (not (prefers-contrast: more)) and (not (forced-colors: active))`;
 
 export type Gwiazda = { x: number; y: number; rozmiar: number; kolor: string; miga: boolean };
 export type Miganie = { okresMs: number; opoznienieMs: number };
