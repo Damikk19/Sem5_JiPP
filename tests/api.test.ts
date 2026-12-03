@@ -66,6 +66,26 @@ describe("POST /api/scores (zapis wyniku od bramki)", () => {
     expect((await POST(req)).status).toBe(201);
   });
 
+  // Nagłówek Authorize z arkusza bramki prowadzącego
+  it("klucz w nagłówku Authorize: 201 i wynik w bazie", async () => {
+    vi.mocked(repo.save).mockResolvedValue(NOWY);
+    const res = await POST(post('{"id":"19","wynik":42}', { authorize: BRAMKA }));
+    expect(res.status).toBe(201);
+    expect(repo.save).toHaveBeenCalledWith({ playerId: "19", score: 42 });
+  });
+
+  it.each([
+    ["zły klucz", { authorize: "zly" }, "Zły klucz API"],
+    ["klucz admina", { authorize: ADMIN }, "Zły klucz API"],
+    ["pusty Authorize", { authorize: "" }, "Brak klucza API"],
+    ["bez klucza", {}, "Brak klucza API"],
+  ])("Authorize: %s daje 401 i nic nie trafia do bazy", async (_opis, headers, blad) => {
+    const res = await POST(post('{"id":"19","wynik":42}', headers));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: blad });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
   it("z kluczem zapisuje wynik i odpowiada 201", async () => {
     vi.mocked(repo.save).mockResolvedValue(NOWY);
     const res = await POST(post('{"id":"ABC","wynik":123}', { authorization: `Bearer ${BRAMKA}` }));
@@ -497,6 +517,7 @@ describe("OPTIONS (zapytanie wstępne przeglądarki)", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     expect(res.headers.get("access-control-allow-methods")).toBe(metody);
     expect(res.headers.get("access-control-allow-headers")).toContain("X-API-Key");
+    expect(res.headers.get("access-control-allow-headers")).toContain("Authorize");
   });
 });
 
@@ -531,6 +552,14 @@ describe("DELETE /api/scores/{id} (usuwanie kluczem admina)", () => {
     const res = await usun(ID, { authorization: `Bearer ${ADMIN}` });
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Błąd bazy danych" });
+  });
+
+  it("klucz admina w Authorize usuwa, klucz bramki w Authorize nie", async () => {
+    vi.mocked(repo.remove).mockResolvedValue(WYNIK);
+    expect((await usun(ID, { authorize: BRAMKA })).status).toBe(401);
+    expect(repo.remove).not.toHaveBeenCalled();
+    expect((await usun(ID, { authorize: ADMIN })).status).toBe(200);
+    expect(repo.remove).toHaveBeenCalledWith(ID);
   });
 
   it("kluczem admina usuwa wynik i zwraca usunięty wpis", async () => {

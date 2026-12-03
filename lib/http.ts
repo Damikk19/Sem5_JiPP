@@ -75,7 +75,7 @@ export function preflight(methods: string) {
     headers: {
       ...CORS,
       "Access-Control-Allow-Methods": `${methods}, OPTIONS`,
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-API-Key",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, Authorize, X-API-Key",
       "Access-Control-Max-Age": "86400",
     },
   });

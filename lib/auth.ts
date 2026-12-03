@@ -14,17 +14,24 @@ export type Klucz = "API" | "admina";
 // Prawdziwe klucze to losowe ciągi, np. z `openssl rand -hex 24` (48 znaków).
 const MIN_DLUGOSC_KLUCZA = 32;
 
+// Klucz z nagłówka w stylu Authorization: "Bearer <klucz>" albo "Token <klucz>", a bez słowa przed kluczem cała wartość
+function bezSlowa(naglowek: string): string {
+  const match = naglowek.match(/^(bearer|token)(?:\s+(.*))?$/i);
+  return match ? (match[2] ?? "").trim() : naglowek;
+}
+
 // Wszystkie miejsca, w których klient mógł podać klucz. Sprawdzamy każde, bo bramka może
 // np. doklejać własny nagłówek Authorization, a nasz klucz wysyłać w X-API-Key albo w adresie.
-// - Authorization: "Bearer <klucz>" albo "Token <klucz>", a bez słowa przed kluczem cała wartość
+// - Authorization: <klucz>, "Bearer <klucz>" albo "Token <klucz>"
+// - Authorize: tak samo jak Authorization (tę nazwę nagłówka podaje arkusz bramki prowadzącego)
 // - X-API-Key: <klucz>
 // - ?key=<klucz> w adresie, tylko dla klucza zapisu (adres zostaje w logach i historii)
+// Nagłówki działają dla obu kluczy: który klucz pasuje, decyduje jego wartość, a nie miejsce.
 function candidates(request: Request, allowQuery: boolean): string[] {
   const found: string[] = [];
-  const auth = request.headers.get("authorization")?.trim();
-  if (auth) {
-    const match = auth.match(/^(bearer|token)(?:\s+(.*))?$/i);
-    found.push(match ? (match[2] ?? "").trim() : auth);
+  for (const nazwa of ["authorization", "authorize"]) {
+    const naglowek = request.headers.get(nazwa)?.trim();
+    if (naglowek) found.push(bezSlowa(naglowek));
   }
   const apiKey = request.headers.get("x-api-key")?.trim();
   if (apiKey) found.push(apiKey);

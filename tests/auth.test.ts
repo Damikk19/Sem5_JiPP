@@ -92,6 +92,81 @@ describe("klucz zapisu: bramka podaje klucz w nietypowy sposób", () => {
   });
 });
 
+// Arkusz bramki prowadzącego podaje token w nagłówku o nazwie Authorize (nie Authorization).
+// Wartość to sam klucz, ale "Bearer <klucz>" też przechodzi, tak jak w Authorization.
+describe("nagłówek Authorize (token z arkusza bramki)", () => {
+  it.each([
+    ["sam klucz", { authorize: BRAMKA }],
+    ["Bearer <klucz>", { authorize: `Bearer ${BRAMKA}` }],
+    ["małe bearer", { authorize: `bearer ${BRAMKA}` }],
+    ["Token <klucz>", { authorize: `Token ${BRAMKA}` }],
+    ["spacje na brzegach", { authorize: `  ${BRAMKA}  ` }],
+    ["nazwa nagłówka wielkimi literami", { AUTHORIZE: BRAMKA }],
+    ["obcy Authorization + dobry Authorize", { authorization: "Bearer cos-od-bramki", authorize: BRAMKA }],
+    ["dobry Authorization + zły Authorize", { authorization: `Bearer ${BRAMKA}`, authorize: "zly" }],
+    ["zły Authorize + dobry X-API-Key", { authorize: "zly", "x-api-key": BRAMKA }],
+  ])("przyjmuje dobry klucz zapisu: %s", (_opis, headers) => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    expect(checkApiKey(zapytanie(headers))).toBe("ok");
+  });
+
+  it("przyjmuje dobry Authorize obok obcego Authorization i złego ?key=", () => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    expect(checkApiKey(zapytanie({ authorization: "Basic dXNlcjpoYXNsbw==", authorize: BRAMKA }, "?key=zly"))).toBe("ok");
+  });
+
+  it.each([
+    ["zły klucz", "zly"],
+    ["klucz bez ostatniego znaku", BRAMKA.slice(0, -1)],
+    ["klucz z dodanym znakiem", `${BRAMKA}x`],
+    ["klucz wielkimi literami", BRAMKA.toUpperCase()],
+    ["obcy token bramki", "Bearer cos-od-bramki"],
+    ["Bearer sklejony z kluczem", `Bearer${BRAMKA}`],
+    ["klucz jako prefiks", `Bearer ${BRAMKA}-x`],
+    ["Basic zamiast klucza", "Basic dXNlcjpoYXNsbw=="],
+    ["klucz admina", ADMIN],
+  ])("odrzuca: %s", (_opis, wartosc) => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    vi.stubEnv("ADMIN_TOKEN", ADMIN);
+    expect(checkApiKey(zapytanie({ authorize: wartosc }))).toBe("invalid");
+  });
+
+  it.each(["", "   ", "Bearer", "Bearer   ", "Token"])("pusty Authorize to brak klucza: %j", (wartosc) => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    expect(checkApiKey(zapytanie({ authorize: wartosc }))).toBe("missing");
+  });
+
+  it("krótki klucz w konfiguracji nie działa także przez Authorize", () => {
+    vi.stubEnv("API_TOKEN", "k".repeat(31));
+    expect(checkApiKey(zapytanie({ authorize: "k".repeat(31) }))).toBe("not-configured");
+  });
+
+  it("klucz admina działa w Authorize, a klucz bramki tam nie usuwa", () => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    vi.stubEnv("ADMIN_TOKEN", ADMIN);
+    expect(checkAdminKey(zapytanie({ authorize: ADMIN }))).toBe("ok");
+    expect(checkAdminKey(zapytanie({ authorize: `Bearer ${ADMIN}` }))).toBe("ok");
+    expect(checkAdminKey(zapytanie({ authorize: BRAMKA }))).toBe("invalid");
+    expect(checkAdminKey(zapytanie({ authorize: "" }))).toBe("missing");
+  });
+
+  it("klucz admina dalej nie działa w adresie, także obok Authorize", () => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    vi.stubEnv("ADMIN_TOKEN", ADMIN);
+    expect(checkAdminKey(zapytanie({ authorize: "zly" }, `?key=${ADMIN}`))).toBe("invalid");
+    expect(checkAdminKey(zapytanie({ authorize: BRAMKA }, `?key=${ADMIN}`))).toBe("invalid");
+  });
+
+  it("krótki klucz admina i ten sam klucz w obu zmiennych blokują usuwanie także przez Authorize", () => {
+    vi.stubEnv("API_TOKEN", BRAMKA);
+    vi.stubEnv("ADMIN_TOKEN", "a".repeat(31));
+    expect(checkAdminKey(zapytanie({ authorize: "a".repeat(31) }))).toBe("not-configured");
+    vi.stubEnv("ADMIN_TOKEN", BRAMKA);
+    expect(checkAdminKey(zapytanie({ authorize: BRAMKA }))).toBe("not-configured");
+    expect(checkApiKey(zapytanie({ authorize: BRAMKA }))).toBe("ok");
+  });
+});
+
 describe("klucz w konfiguracji serwera z białymi znakami", () => {
   it("klucz z samych spacji traktuje jak brak klucza (zapis i usuwanie zablokowane)", () => {
     vi.stubEnv("API_TOKEN", "   ");
