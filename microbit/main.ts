@@ -8,7 +8,7 @@
 // Potrząśnięcie = Garbage Collector: raz na grę czyści z ekranu wszystkie kości.
 // Po grze wybierasz nick z 3 liter (przed każdą literą jej numer, A/B zmienia literę, A+B zatwierdza),
 // a wynik leci radiem do bramki prowadzącego, która wysyła go do naszego API.
-// Nick na razie zostaje tylko na ekranie: do ramki trafia nasz identyfikator i wynik (opis przy ramka()).
+// Ramka radiowa to ID|WYNIK|NICK, np. 19|123|ABC (opis przy ramka()).
 
 let gracz: game.LedSprite = null
 let pocisk: game.LedSprite = null
@@ -383,26 +383,18 @@ function nickJakoTekst() {
     return "" + LITERY.charAt(nick[0]) + LITERY.charAt(nick[1]) + LITERY.charAt(nick[2])
 }
 
-// Ramka radiowa ID|WYNIK, np. 19|123: jeden pakiet na rozgrywkę, najwyżej 19 znaków.
+// Ramka radiowa ID|WYNIK|NICK, np. 19|123|ABC: jeden pakiet na rozgrywkę, najwyżej 19 znaków.
+// Bramka prowadzącego przekazuje do API id i wynik, a trzeci element jako additionalData.
 // Zwraca "" (nie wysyłać), gdy ramka byłaby zła:
-// - id puste albo ze znakiem spoza widocznych znaków ASCII (kody 33-126) albo z "|"
+// - id albo nick puste albo ze znakiem spoza widocznych znaków ASCII (kody 33-126) albo z "|"
 //   (więc bez spacji, końców linii i polskich liter, które zajęłyby w pakiecie po 2 bajty),
 // - wynik niecałkowity (np. 1.5, NaN, Infinity, 1e+21): tekst wyniku musi być samymi cyframi z ewentualnym "-",
 // - całość dłuższa niż MAX_RAMKI (radio obcięłoby koniec, a bramka dostałaby inny wynik).
-// Wariant z nickiem (19ABC|123), jeśli prowadzący go potwierdzi, to jedna zmiana niżej:
-// let pelneId = id + nickJakoTekst()
-function ramka(id: string, wynik: number): string {
-    let pelneId = id
-    if (pelneId.length == 0) {
+function ramka(id: string, punkty: number, nickGracza: string): string {
+    if (!tekstRamki(id) || !tekstRamki(nickGracza)) {
         return ""
     }
-    for (let i = 0; i < pelneId.length; i++) {
-        let kod = pelneId.charCodeAt(i)
-        if (kod < 33 || kod > 126 || kod == 124) {
-            return ""
-        }
-    }
-    let tekstWyniku = "" + wynik
+    let tekstWyniku = "" + punkty
     let start = 0
     if (tekstWyniku.charAt(0) == "-") {
         start = 1
@@ -416,17 +408,31 @@ function ramka(id: string, wynik: number): string {
             return ""
         }
     }
-    let tekst = pelneId + "|" + tekstWyniku
+    let tekst = id + "|" + tekstWyniku + "|" + nickGracza
     if (tekst.length > MAX_RAMKI) {
         return ""
     }
     return tekst
 }
 
+// Niepusty tekst z samych widocznych znaków ASCII bez "|"
+function tekstRamki(tekst: string): boolean {
+    if (tekst.length == 0) {
+        return false
+    }
+    for (let i = 0; i < tekst.length; i++) {
+        let kod = tekst.charCodeAt(i)
+        if (kod < 33 || kod > 126 || kod == 124) {
+            return false
+        }
+    }
+    return true
+}
+
 // Wysyła wynik jeden raz (bez ponowień: duplikaty i tak rozpoznaje API). Zwraca false, gdy ramka była zła i nic nie poszło.
 // API przyjmuje wynik 0-99999, więc większego nie wysyłamy (inaczej wynik by przepadł).
 function wyslijWynik(punkty: number): boolean {
-    let tekst = ramka(ID_API, Math.min(punkty, 99999))
+    let tekst = ramka(ID_API, Math.min(punkty, 99999), nickJakoTekst())
     if (tekst == "") {
         return false
     }
