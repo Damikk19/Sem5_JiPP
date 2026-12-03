@@ -37,39 +37,20 @@ function maUkryteZnaki(nick: string) {
   return UKRYTE.test(bezCzesciEmoji);
 }
 
-// Format od bramki prowadzącego (lab 13.11): { "id": "<gracz>", "wynik": <liczba> }.
+// Format od bramki prowadzącego: { "id": "<identyfikator>", "wynik": <liczba>, "additionalData": "<nick>" }.
+// Gra wysyła ramkę id|wynik|nick, a bramka przekazuje trzeci element jako additionalData. Bez niego
+// (albo gdy jest pusty) nickiem jest id, jak w pierwszej wersji bramki (lab 13.11).
 // Bramka przepisuje dane z radia, więc liczba może przyjść jako tekst, np. "50".
 export function parse(body: unknown): ParseResult {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, error: 'Body musi być obiektem JSON: { "id": "...", "wynik": 123 }' };
   }
-  const { id, wynik } = body as Record<string, unknown>;
+  const { id, wynik, additionalData } = body as Record<string, unknown>;
 
-  if (typeof id !== "string" && typeof id !== "number") {
-    return { ok: false, error: 'Brak pola "id" (identyfikator gracza)' };
-  }
-  // Nick zapisujemy w jednej postaci, żeby ten sam napis zawsze był tym samym nickiem (dla limitu nicku
-  // i duplikatów): litery w postaci złożonej NFC ("ë" jako jeden znak, nie "e" + kropki) i zwykłe spacje
-  const playerId = String(id).normalize("NFC").replace(SPACJE, " ").trim();
-  // Znak to najwyżej 2 jednostki UTF-16, więc tekst dłuższy niż 2 × limit na pewno ma za dużo znaków.
-  // Odrzucamy go od razu, bez rozbijania na znaki (nie budujemy tablicy z każdego znaku długiego tekstu).
-  if (playerId.length > MAX_PLAYER_ID_LENGTH * 2) {
-    return { ok: false, error: `"id" musi mieć od 1 do ${MAX_PLAYER_ID_LENGTH} znaków` };
-  }
-  // Długość w znakach, tak jak liczy varchar w Postgresie (emoji to jeden znak, choć w JS ma length 2)
-  const znaki = [...playerId].length;
-  if (znaki === 0 || znaki > MAX_PLAYER_ID_LENGTH) {
-    return { ok: false, error: `"id" musi mieć od 1 do ${MAX_PLAYER_ID_LENGTH} znaków` };
-  }
-  if (GROZNE.test(playerId)) {
-    return { ok: false, error: '"id" nie może zawierać znaków sterujących ani zmieniających kierunek tekstu' };
-  }
-  if (playerId.replace(NIEWIDOCZNE, "") === "") {
-    return { ok: false, error: '"id" musi zawierać co najmniej jeden widoczny znak' };
-  }
-  if (maUkryteZnaki(playerId)) {
-    return { ok: false, error: '"id" nie może zawierać niewidocznych znaków (np. spacji zerowej szerokości)' };
-  }
+  const zDodatku = (typeof additionalData === "string" || typeof additionalData === "number") && String(additionalData).trim() !== "";
+  const nick = sprawdzNick(zDodatku ? additionalData : id, zDodatku ? "additionalData" : "id");
+  if (!nick.ok) return nick;
+  const playerId = nick.playerId;
 
   // Wynik jako tekst tylko z samych cyfr: "123" tak, ale "1e3", "0x1F" czy "12.5" już nie
   const score = typeof wynik === "string" && /^\d+$/.test(wynik.trim()) ? Number(wynik.trim()) : wynik;
@@ -78,4 +59,33 @@ export function parse(body: unknown): ParseResult {
   }
 
   return { ok: true, dto: { playerId, score } };
+}
+
+function sprawdzNick(wartosc: unknown, pole: string): { ok: true; playerId: string } | { ok: false; error: string } {
+  if (typeof wartosc !== "string" && typeof wartosc !== "number") {
+    return { ok: false, error: `Brak pola "${pole}" (identyfikator gracza)` };
+  }
+  // Nick zapisujemy w jednej postaci, żeby ten sam napis zawsze był tym samym nickiem (dla limitu nicku
+  // i duplikatów): litery w postaci złożonej NFC ("ë" jako jeden znak, nie "e" + kropki) i zwykłe spacje
+  const playerId = String(wartosc).normalize("NFC").replace(SPACJE, " ").trim();
+  // Znak to najwyżej 2 jednostki UTF-16, więc tekst dłuższy niż 2 × limit na pewno ma za dużo znaków.
+  // Odrzucamy go od razu, bez rozbijania na znaki (nie budujemy tablicy z każdego znaku długiego tekstu).
+  if (playerId.length > MAX_PLAYER_ID_LENGTH * 2) {
+    return { ok: false, error: `"${pole}" musi mieć od 1 do ${MAX_PLAYER_ID_LENGTH} znaków` };
+  }
+  // Długość w znakach, tak jak liczy varchar w Postgresie (emoji to jeden znak, choć w JS ma length 2)
+  const znaki = [...playerId].length;
+  if (znaki === 0 || znaki > MAX_PLAYER_ID_LENGTH) {
+    return { ok: false, error: `"${pole}" musi mieć od 1 do ${MAX_PLAYER_ID_LENGTH} znaków` };
+  }
+  if (GROZNE.test(playerId)) {
+    return { ok: false, error: `"${pole}" nie może zawierać znaków sterujących ani zmieniających kierunek tekstu` };
+  }
+  if (playerId.replace(NIEWIDOCZNE, "") === "") {
+    return { ok: false, error: `"${pole}" musi zawierać co najmniej jeden widoczny znak` };
+  }
+  if (maUkryteZnaki(playerId)) {
+    return { ok: false, error: `"${pole}" nie może zawierać niewidocznych znaków (np. spacji zerowej szerokości)` };
+  }
+  return { ok: true, playerId };
 }

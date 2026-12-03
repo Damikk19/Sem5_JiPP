@@ -74,6 +74,13 @@ describe("POST /api/scores (zapis wyniku od bramki)", () => {
     expect(repo.save).toHaveBeenCalledWith({ playerId: "19", score: 42 });
   });
 
+  it("ramka 19|42|ABC od bramki: nick z additionalData", async () => {
+    vi.mocked(repo.save).mockResolvedValue(NOWY);
+    const res = await POST(post('{"id":"19","wynik":42,"additionalData":"ABC"}', { authorize: BRAMKA }));
+    expect(res.status).toBe(201);
+    expect(repo.save).toHaveBeenCalledWith({ playerId: "ABC", score: 42 });
+  });
+
   it.each([
     ["zły klucz", { authorize: "zly" }, "Zły klucz API"],
     ["klucz admina", { authorize: ADMIN }, "Zły klucz API"],

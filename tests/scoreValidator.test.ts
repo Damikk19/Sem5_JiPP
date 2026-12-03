@@ -211,6 +211,46 @@ describe("walidacja wyniku od bramki", () => {
     expect(parse(body).ok).toBe(false);
   });
 
+  // Bramka prowadzącego (03.12): ramka 19|123|ABC → { "id": "19", "wynik": 123, "additionalData": "ABC" }
+  describe("nick z additionalData", () => {
+    it("bierze nick z additionalData, a nie z id", () => {
+      expect(parse({ id: "19", wynik: 123, additionalData: "ABC" })).toEqual({ ok: true, dto: { playerId: "ABC", score: 123 } });
+    });
+
+    it("wynik jako tekst i nick z końcem linii z ramki", () => {
+      expect(parse({ id: "19", wynik: "42", additionalData: "XYZ\r\n" })).toEqual({ ok: true, dto: { playerId: "XYZ", score: 42 } });
+    });
+
+    it("nick z samych cyfr zamienia na tekst", () => {
+      expect(parse({ id: "19", wynik: 1, additionalData: 7 })).toEqual({ ok: true, dto: { playerId: "7", score: 1 } });
+    });
+
+    it("nie potrzebuje id, gdy jest nick", () => {
+      expect(parse({ wynik: 1, additionalData: "ABC" })).toEqual({ ok: true, dto: { playerId: "ABC", score: 1 } });
+    });
+
+    it.each([undefined, null, "", "   ", "\r\n", true, { nick: "ABC" }, ["ABC"]])(
+      "bez nicku w additionalData (%j) nickiem jest id, żeby wynik nie przepadł",
+      (additionalData) => {
+        expect(parse({ id: "19", wynik: 5, additionalData })).toEqual({ ok: true, dto: { playerId: "19", score: 5 } });
+      },
+    );
+
+    it.each([
+      ["znak sterujący", "A\u0000B", '"additionalData" nie może zawierać znaków sterujących ani zmieniających kierunek tekstu'],
+      ["zmiana kierunku tekstu", "\u202eCBA", '"additionalData" nie może zawierać znaków sterujących ani zmieniających kierunek tekstu'],
+      ["niewidoczny znak", "ABC\u200b", '"additionalData" nie może zawierać niewidocznych znaków (np. spacji zerowej szerokości)'],
+      ["same niewidoczne", "\u200b", '"additionalData" musi zawierać co najmniej jeden widoczny znak'],
+      ["za długi", "x".repeat(33), '"additionalData" musi mieć od 1 do 32 znaków'],
+    ])("zły nick w additionalData odrzuca, nie zamienia na id: %s", (_, additionalData, error) => {
+      expect(parse({ id: "19", wynik: 1, additionalData })).toEqual({ ok: false, error });
+    });
+
+    it("zły wynik odrzuca także z nickiem", () => {
+      expect(parse({ id: "19", wynik: -5, additionalData: "ABC" }).ok).toBe(false);
+    });
+  });
+
   it("zwraca opis błędu, który bramka dostanie w odpowiedzi", () => {
     const result = parse({ id: "ABC", wynik: -5 });
     expect(result).toEqual({ ok: false, error: '"wynik" musi być liczbą całkowitą od 0 do 99999' });
