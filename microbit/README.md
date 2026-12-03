@@ -28,7 +28,7 @@ Po grze: przed każdą literą na chwilę pojawia się jej numer (**1**, **2**, 
 
 `19` to nasz identyfikator w bramce prowadzącego. Bramka wysyła wynik do `POST /api/scores` (JSON z identyfikatorem i wynikiem, a nick jako `additionalData`). Wynik w ramce to najwyżej 99999, bo tyle przyjmuje API.
 
-Ramkę składa jedna funkcja `ramka(id, punkty, nick)` i sprawdza ją przed wysłaniem: id i nick niepuste, tylko widoczne znaki ASCII bez `|`, wynik całkowity, całość najwyżej 19 znaków. Złej ramki gra nie wysyła i pokazuje krzyżyk z niskim tonem. Wynik idzie dokładnie raz na rozgrywkę, bez ponowień. Grupa (`GRUPA_RADIA`) i identyfikator (`ID_API`) są na górze `main.ts`.
+Ramkę składa jedna funkcja `ramka(id, punkty, nickGracza)` i sprawdza ją przed wysłaniem: id i nick niepuste, tylko widoczne znaki ASCII bez `|`, wynik całkowity, całość najwyżej 19 znaków. Złej ramki gra nie wysyła i pokazuje krzyżyk z niskim tonem. Wynik idzie dokładnie raz na rozgrywkę, bez ponowień. Grupa (`GRUPA_RADIA`) i identyfikator (`ID_API`) są na górze `main.ts`.
 
 ## Wgranie bez internetu
 

@@ -95,7 +95,7 @@ Tekst `ID|WYNIK|NICK`, np. `19|123|ABC`, wysyłany w grupie radiowej 67 przez `r
 | Pole | Typ | Opis |
 | --- | --- | --- |
 | `id` | tekst | nasz identyfikator w bramce (`19`); nickiem jest tylko wtedy, gdy nie ma `additionalData` |
-| `additionalData` | tekst | nick gracza (trzeci element ramki), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych znaków (emoji, także złożone, są w porządku) |
+| `additionalData` | tekst (albo liczba) | nick gracza (trzeci element ramki), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych znaków (emoji, także złożone, są w porządku) |
 | `wynik` | liczba całkowita | 0–99999, może przyjść jako tekst z samych cyfr (`"123"`) |
 
 ### 3. ScoreDto (powstaje w API po walidacji)
