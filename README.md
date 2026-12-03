@@ -23,7 +23,7 @@ Bramkę robi prowadzący: odbiera wynik przez radio i wysyła go do naszego API.
 { "id": "ABC", "wynik": 50 }
 ```
 
-Zapis wymaga klucza API (bez niego każdy mógłby dopisać dowolny wynik): nagłówek `Authorization: Bearer <klucz>`, `X-API-Key: <klucz>` albo `?key=<klucz>` w adresie. API sprawdza każde z tych miejsc, więc obcy nagłówek `Authorization` doklejany przez bramkę nie przeszkadza kluczowi podanemu w `X-API-Key` albo w adresie. Klucz jest w zmiennej `API_TOKEN` na Vercelu, nie w repo. Bez klucza: `401`. Klucz sprawdzany jest przed czytaniem body.
+Zapis wymaga klucza API (bez niego każdy mógłby dopisać dowolny wynik): nagłówek `Authorize: <klucz>` (tak podaje token arkusz bramki prowadzącego; `Authorize: Bearer <klucz>` też działa), `Authorization: Bearer <klucz>`, `X-API-Key: <klucz>` albo `?key=<klucz>` w adresie. API sprawdza każde z tych miejsc, więc obcy nagłówek `Authorization` doklejany przez bramkę nie przeszkadza kluczowi podanemu w `Authorize`, `X-API-Key` albo w adresie. Klucz jest w zmiennej `API_TOKEN` na Vercelu, nie w repo. Bez klucza: `401`. Klucz sprawdzany jest przed czytaniem body.
 
 Klucz w konfiguracji musi mieć co najmniej 32 znaki, a `ADMIN_TOKEN` musi być inny niż `API_TOKEN`. Krótszy klucz serwer traktuje jak brak klucza, a przy dwóch takich samych blokuje usuwanie. Wtedy operacja odpowiada `500` z ogólnym komunikatem `Błąd konfiguracji serwera`, a to, który klucz i dlaczego, jest tylko w logu serwera.
 
@@ -41,7 +41,7 @@ Klucz w konfiguracji musi mieć co najmniej 32 znaki, a `ADMIN_TOKEN` musi być 
 
 `GET /api/ranking` zwraca w jednym żądaniu dane dla strony: `{ "top": [...], "latest": [...] }`, czyli TOP 10 i 10 ostatnich gier (`500` przy błędzie serwera).
 
-`DELETE /api/scores/{id}` usuwa wynik (np. testowy albo fałszywy). Wymaga osobnego klucza admina (`ADMIN_TOKEN`) w nagłówku `Authorization: Bearer` albo `X-API-Key` (nie w adresie, bo adres zostaje w logach), bo klucz do zapisu ma tylko dopisywać. Odpowiedź `200`, `400` (złe `id`), `401`, `404` albo `500` przy błędzie serwera. Lokalnie: `npm run usun -- <id>`.
+`DELETE /api/scores/{id}` usuwa wynik (np. testowy albo fałszywy). Wymaga osobnego klucza admina (`ADMIN_TOKEN`) w nagłówku `Authorization: Bearer`, `Authorize` albo `X-API-Key` (nie w adresie, bo adres zostaje w logach), bo klucz do zapisu ma tylko dopisywać. Odpowiedź `200`, `400` (złe `id`), `401`, `404` albo `500` przy błędzie serwera. Lokalnie: `npm run usun -- <id>`.
 
 `id` i `timestamp` nadaje baza, bo micro:bit nie ma zegara ani generatora UUID.
 
@@ -107,8 +107,8 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 `npm test` uruchamia testy (Vitest):
 
 - `tests/scoreValidator.test.ts` - umowa z bramką: format `{ id, wynik }`, granice zakresu, wynik jako tekst, nick w jednej postaci, niewidoczne znaki odrzucane i emoji złożone dalej przyjmowane
-- `tests/auth.test.ts` - klucze: brak albo za krótki klucz na serwerze blokuje operację, ten sam klucz w obu zmiennych blokuje usuwanie, klucz bramki nie usuwa, klucz admina nie działa w adresie
-- `tests/api.test.ts` - kody odpowiedzi API (także `200` przy duplikacie, `413`, `429` z `Retry-After`), cache CDN tylko przy udanym GET, ślad w logach i to, że bez klucza nic nie trafia do bazy
+- `tests/auth.test.ts` - klucze: brak albo za krótki klucz na serwerze blokuje operację, ten sam klucz w obu zmiennych blokuje usuwanie, klucz bramki nie usuwa, klucz admina nie działa w adresie, nagłówek `Authorize` przyjmuje tylko właściwy klucz (zły, krótki, pusty i obcy odrzuca)
+- `tests/api.test.ts` - kody odpowiedzi API (także zapis z kluczem w `Authorize`, `200` przy duplikacie, `413`, `429` z `Retry-After`), cache CDN tylko przy udanym GET, ślad w logach i to, że bez klucza nic nie trafia do bazy
 - `tests/scoreRepository.test.ts` - prawdziwe zapytania SQL na Postgresie w pamięci (PGlite) z tym samym `db/schema.sql`: kolejność rankingu, remisy, `CHECK`, format czasu, limity zapisów (wiersze ze znanym czasem po obu stronach każdej granicy) i to, że zapytania po czasie idą indeksem
 - `tests/zapisNeon.test.ts` - zapis przez prawdziwy sterownik Neon (bez sieci): blokada i zapis idą razem jako jedna transakcja
 - `tests/odswiezanie.test.ts` - które gry migają (także po usunięciu wpisu) i tempo odpytywania
@@ -139,5 +139,5 @@ npm test
 
 - [x] API + baza
 - [x] strona z rankingiem
-- [x] gra w MakeCode (do potwierdzenia: grupa radia i format ramki)
+- [x] gra w MakeCode (radio potwierdzone przez prowadzącego: grupa 67, ramka `19|wynik`)
 - [ ] wyświetlacz fizyczny
