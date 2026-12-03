@@ -23,16 +23,16 @@ Strzelanka na micro:bita: z góry spadają kości RAM, a Ty strzelasz do nich ze
 Po grze: przed każdą literą na chwilę pojawia się jej numer (**1**, **2**, **3**), **A / B** zmienia literę, **A+B** zatwierdza (krótki dźwięk, przy każdej kolejnej literze wyższy). Po trzeciej literze micro:bit wysyła radiem (grupa 67) jedną ramkę i pokazuje nick z wynikiem:
 
 ```
-19|123     (ID|WYNIK, max 19 znaków)
+19|123|ABC     (ID|WYNIK|NICK, max 19 znaków)
 ```
 
-`19` to nasz identyfikator w bramce prowadzącego. Bramka wysyła wynik do `POST /api/scores` (JSON z identyfikatorem i wynikiem). Wynik w ramce to najwyżej 99999, bo tyle przyjmuje API. Nick jest na razie tylko na ekranie, w ramce go nie ma.
+`19` to nasz identyfikator w bramce prowadzącego. Bramka wysyła wynik do `POST /api/scores` (JSON z identyfikatorem i wynikiem, a nick jako `additionalData`). Wynik w ramce to najwyżej 99999, bo tyle przyjmuje API.
 
-Ramkę składa jedna funkcja `ramka(id, wynik)` i sprawdza ją przed wysłaniem: id niepuste, tylko widoczne znaki ASCII bez `|`, wynik całkowity, całość najwyżej 19 znaków. Złej ramki gra nie wysyła i pokazuje krzyżyk z niskim tonem. Wynik idzie dokładnie raz na rozgrywkę, bez ponowień. Grupa (`GRUPA_RADIA`) i identyfikator (`ID_API`) są na górze `main.ts`.
+Ramkę składa jedna funkcja `ramka(id, punkty, nick)` i sprawdza ją przed wysłaniem: id i nick niepuste, tylko widoczne znaki ASCII bez `|`, wynik całkowity, całość najwyżej 19 znaków. Złej ramki gra nie wysyła i pokazuje krzyżyk z niskim tonem. Wynik idzie dokładnie raz na rozgrywkę, bez ponowień. Grupa (`GRUPA_RADIA`) i identyfikator (`ID_API`) są na górze `main.ts`.
 
 ## Wgranie bez internetu
 
-`ram-invaders.hex` to gotowa gra (uniwersalny plik dla micro:bita V1 i V2). Uwaga: obecny plik jest sprzed zmiany ramki (grupa 1, stary format), więc do bramki trzeba go pobrać z MakeCode od nowa. Podłącz micro:bita kablem USB i przeciągnij plik na dysk **MICROBIT**.
+`ram-invaders.hex` to gotowa gra (uniwersalny plik dla micro:bita V1 i V2). Podłącz micro:bita kablem USB i przeciągnij plik na dysk **MICROBIT**.
 
 Po zmianie `main.ts` plik trzeba pobrać z MakeCode od nowa (Pobierz → Pobierz jako plik).
 

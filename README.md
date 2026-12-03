@@ -17,17 +17,19 @@ Bramkę robi prowadzący: odbiera wynik przez radio i wysyła go do naszego API.
 
 ## API
 
-`POST /api/scores` zapisuje wynik. Body w formacie bramki:
+`POST /api/scores` zapisuje wynik. Body w formacie bramki (z ramki `19|50|ABC`):
 
 ```json
-{ "id": "ABC", "wynik": 50 }
+{ "id": "19", "wynik": 50, "additionalData": "ABC" }
 ```
+
+Nick bierzemy z `additionalData` (trzeci element ramki, który bramka przekazuje dalej). Bez niego albo z pustym nickiem jest `id`, jak w pierwszej wersji bramki (`{ "id": "ABC", "wynik": 50 }`).
 
 Zapis wymaga klucza API (bez niego każdy mógłby dopisać dowolny wynik): nagłówek `Authorize: <klucz>` (tak podaje token arkusz bramki prowadzącego; `Authorize: Bearer <klucz>` też działa), `Authorization: Bearer <klucz>`, `X-API-Key: <klucz>` albo `?key=<klucz>` w adresie. API sprawdza każde z tych miejsc, więc obcy nagłówek `Authorization` doklejany przez bramkę nie przeszkadza kluczowi podanemu w `Authorize`, `X-API-Key` albo w adresie. Klucz jest w zmiennej `API_TOKEN` na Vercelu, nie w repo. Bez klucza: `401`. Klucz sprawdzany jest przed czytaniem body.
 
 Klucz w konfiguracji musi mieć co najmniej 32 znaki, a `ADMIN_TOKEN` musi być inny niż `API_TOKEN`. Krótszy klucz serwer traktuje jak brak klucza, a przy dwóch takich samych blokuje usuwanie. Wtedy operacja odpowiada `500` z ogólnym komunikatem `Błąd konfiguracji serwera`, a to, który klucz i dlaczego, jest tylko w logu serwera.
 
-- `id` to identyfikator gracza (nick), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem (emoji, także złożone, są w porządku). Bez niewidocznych i formatujących znaków w dowolnym miejscu (np. spacja zerowej szerokości, miękki dywiz, BOM, wypełniacz Hangul, U+FFF9): `400`. Wyjątki tylko w swoim miejscu: łącznik ZWJ między dwoma emoji (👩‍💻), znaki tagów tylko we flagach Anglii, Szkocji i Walii, a selektor wariantu tylko jako VS15/VS16 zaraz po emoji (❤️, ☺︎, ale nie po cyfrze, `#` ani `*`), VS16 w keycapie (cyfra, `#` albo `*`, potem VS16 i U+20E3, np. 1️⃣) albo selektor znaku CJK (U+FE00–FE0F, U+E0100–E01EF) zaraz po znaku CJK. Mongolskie selektory (U+180B–180D, U+180F) nie przechodzą nigdy. API zapisuje nick w jednej postaci: litery złożone (NFC, `ë` jako jeden znak) i jedna zwykła spacja zamiast każdej grupy spacji (także twardych), więc ten sam napis to zawsze ten sam nick
+- nick (`additionalData`, a bez niego `id`) ma 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem (emoji, także złożone, są w porządku). Bez niewidocznych i formatujących znaków w dowolnym miejscu (np. spacja zerowej szerokości, miękki dywiz, BOM, wypełniacz Hangul, U+FFF9): `400`. Wyjątki tylko w swoim miejscu: łącznik ZWJ między dwoma emoji (👩‍💻), znaki tagów tylko we flagach Anglii, Szkocji i Walii, a selektor wariantu tylko jako VS15/VS16 zaraz po emoji (❤️, ☺︎, ale nie po cyfrze, `#` ani `*`), VS16 w keycapie (cyfra, `#` albo `*`, potem VS16 i U+20E3, np. 1️⃣) albo selektor znaku CJK (U+FE00–FE0F, U+E0100–E01EF) zaraz po znaku CJK. Mongolskie selektory (U+180B–180D, U+180F) nie przechodzą nigdy. API zapisuje nick w jednej postaci: litery złożone (NFC, `ë` jako jeden znak) i jedna zwykła spacja zamiast każdej grupy spacji (także twardych), więc ten sam napis to zawsze ten sam nick
 - `wynik` to liczba całkowita 0–99999 (może przyjść też jako tekst z samych cyfr, np. `"50"`; `"1e3"` czy `"12.5"` są odrzucane)
 - odpowiedź `201` z zapisanym wynikiem, `200` z istniejącym wpisem, gdy ta sama gra przyszła drugi raz (duplikat), `400` z opisem błędu, `401` bez klucza, `413` przy body większym niż 1024 bajty, `429` z nagłówkiem `Retry-After` przy przekroczeniu limitu zapisów albo `500` przy błędzie serwera
 
@@ -106,7 +108,7 @@ Pojedyncze wpisy usuwa `npm run usun -- <id>`. Ranking na stronie odświeży si�
 
 `npm test` uruchamia testy (Vitest):
 
-- `tests/scoreValidator.test.ts` - umowa z bramką: format `{ id, wynik }`, granice zakresu, wynik jako tekst, nick w jednej postaci, niewidoczne znaki odrzucane i emoji złożone dalej przyjmowane
+- `tests/scoreValidator.test.ts` - umowa z bramką: format `{ id, wynik, additionalData }` (nick z `additionalData`, bez niego z `id`), granice zakresu, wynik jako tekst, nick w jednej postaci, niewidoczne znaki odrzucane i emoji złożone dalej przyjmowane
 - `tests/auth.test.ts` - klucze: brak albo za krótki klucz na serwerze blokuje operację, ten sam klucz w obu zmiennych blokuje usuwanie, klucz bramki nie usuwa, klucz admina nie działa w adresie, nagłówek `Authorize` przyjmuje tylko właściwy klucz (zły, krótki, pusty i obcy odrzuca)
 - `tests/api.test.ts` - kody odpowiedzi API (także zapis z kluczem w `Authorize`, `200` przy duplikacie, `413`, `429` z `Retry-After`), cache CDN tylko przy udanym GET, ślad w logach i to, że bez klucza nic nie trafia do bazy
 - `tests/scoreRepository.test.ts` - prawdziwe zapytania SQL na Postgresie w pamięci (PGlite) z tym samym `db/schema.sql`: kolejność rankingu, remisy, `CHECK`, format czasu, limity zapisów (wiersze ze znanym czasem po obu stronach każdej granicy) i to, że zapytania po czasie idą indeksem
@@ -139,5 +141,5 @@ npm test
 
 - [x] API + baza
 - [x] strona z rankingiem
-- [x] gra w MakeCode (radio potwierdzone przez prowadzącego: grupa 67, ramka `19|wynik`)
+- [x] gra w MakeCode (radio potwierdzone przez prowadzącego: grupa 67, ramka `19|wynik|nick`)
 - [ ] wyświetlacz fizyczny

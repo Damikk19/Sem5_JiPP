@@ -21,14 +21,14 @@ System rankingu gry RAM INVADERS na micro:bicie. Dokument uzupełnia diagram C4 
 | WF-04 | Raz na grę gracz może potrząsnąć micro:bitem, żeby usunąć wszystkie kości z ekranu (Garbage Collector). |
 | WF-05 | Każda zestrzelona kość przyspiesza grę. Przeciętna partia trwa około minuty. |
 | WF-06 | Po grze gracz wybiera nick z 3 liter: przed każdą literą widać jej numer (1–3), A/B zmienia literę, A+B ją zatwierdza. Nick zostaje na następną grę. Napisy po przegranej (OUT OF MEMORY i wynik) można pominąć przyciskiem. |
-| WF-07 | Po zatwierdzeniu nicku micro:bit wysyła wynik radiem do bramki (grupa 67) dokładnie raz na rozgrywkę, jedną ramką `ID\|WYNIK` (np. `19\|123`, opis niżej w strukturach danych), i pokazuje nick z wynikiem. Ramkę sprawdza przed wysłaniem: przy pustym albo złym `ID`, niecałkowitym wyniku albo ramce dłuższej niż 19 znaków nic nie wysyła i pokazuje krzyżyk. |
+| WF-07 | Po zatwierdzeniu nicku micro:bit wysyła wynik radiem do bramki (grupa 67) dokładnie raz na rozgrywkę, jedną ramką `ID\|WYNIK\|NICK` (np. `19\|123\|ABC`, opis niżej w strukturach danych), i pokazuje nick z wynikiem. Ramkę sprawdza przed wysłaniem: przy pustym albo złym `ID` lub nicku, niecałkowitym wyniku albo ramce dłuższej niż 19 znaków nic nie wysyła i pokazuje krzyżyk. |
 
 ### API
 
 | Nr | Wymaganie |
 | --- | --- |
 | WF-08 | API przyjmuje wynik (`POST /api/scores`) tylko z poprawnym kluczem API (w `Authorize`, `Authorization`, `X-API-Key` albo `?key=`; sprawdzane jest każde z tych miejsc). Bez klucza odpowiada `401`, zanim przeczyta body. Body większe niż 1024 bajty dostaje `413` (według `Content-Length` albo po przeczytaniu 1024 bajtów, gdy nagłówka nie ma). |
-| WF-09 | API odrzuca niepoprawne dane z opisem błędu (`400`): `id` musi mieć 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych i formatujących znaków (spacja zerowej szerokości, miękki dywiz, BOM, wypełniacze; ZWJ tylko między emoji, znaki tagów tylko we flagach Anglii, Szkocji i Walii, selektory wariantów tylko po emoji, w keycapie albo po znaku CJK), `wynik` musi być liczbą całkowitą 0–99999 (jako tekst tylko z samych cyfr). |
+| WF-09 | API odrzuca niepoprawne dane z opisem błędu (`400`): nick (`additionalData`, a bez niego `id`) musi mieć 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych i formatujących znaków (spacja zerowej szerokości, miękki dywiz, BOM, wypełniacze; ZWJ tylko między emoji, znaki tagów tylko we flagach Anglii, Szkocji i Walii, selektory wariantów tylko po emoji, w keycapie albo po znaku CJK), `wynik` musi być liczbą całkowitą 0–99999 (jako tekst tylko z samych cyfr). |
 | WF-10 | API zapisuje wynik w bazie (`201`). Unikalne `id` wpisu i czas zapisu nadaje baza. Zapis z tym samym wynikiem co ostatni wpis tego nicku z ostatnich 30 s to ta sama gra: API odpowiada `200` z tym wpisem i nie dopisuje drugiego. Za częste zapisy dostają `429` z `Retry-After` (limity niżej, w wymaganiach niefunkcjonalnych). |
 | WF-11 | API zwraca ranking (`GET /api/scores`) od najlepszego wyniku. Przy remisie wyżej jest ten, kto zagrał wcześniej. Liczbę wyników ustawia `limit` (1–100 z samych cyfr, większa wartość jest przycinana do 100, a 0 do 1; brak albo coś innego, także liczba ujemna, daje 10). Odpowiedź może być do ok. 15 s stara (cache CDN). |
 | WF-12 | API zwraca ostatnie gry (`GET /api/scores?sort=latest`), a dla strony TOP 10 i ostatnie gry w jednym żądaniu (`GET /api/ranking`). Też z cache CDN (do ok. 15 s). |
@@ -65,7 +65,7 @@ System rankingu gry RAM INVADERS na micro:bicie. Dokument uzupełnia diagram C4 
 
 | Od | Do | Co | Jak | Kiedy |
 | --- | --- | --- | --- | --- |
-| Gra (micro:bit) | Bramka | ramka `ID\|WYNIK` | radio micro:bit, grupa 67, `radio.sendString` | raz po zatwierdzeniu nicku |
+| Gra (micro:bit) | Bramka | ramka `ID\|WYNIK\|NICK` | radio micro:bit, grupa 67, `radio.sendString` | raz po zatwierdzeniu nicku |
 | Bramka | API | wynik do zapisu | HTTPS `POST /api/scores`, JSON, klucz API w nagłówku `Authorize` | po odebraniu ramki |
 | API | Baza | zapis, odczyt, usunięcie | SQL przez HTTPS (sterownik Neon) | przy każdym żądaniu |
 | Strona | API | ranking i ostatnie gry | HTTPS `GET /api/ranking`, JSON | co 5 s (w czuwaniu co 30 min) |
@@ -76,33 +76,33 @@ System rankingu gry RAM INVADERS na micro:bicie. Dokument uzupełnia diagram C4 
 
 ### 1. Ramka radiowa (powstaje na micro:bicie)
 
-Tekst `ID|WYNIK`, np. `19|123`, wysyłany w grupie radiowej 67 przez `radio.sendString`, jeden pakiet na rozgrywkę. Cała ramka ma najwyżej 19 znaków (limit `radio.sendString`, dłuższy tekst radio obcina). Gra składa ją w jednej funkcji (`ramka` w `microbit/main.ts`) i sprawdza przed wysłaniem; złej ramki nie wysyła.
+Tekst `ID|WYNIK|NICK`, np. `19|123|ABC`, wysyłany w grupie radiowej 67 przez `radio.sendString`, jeden pakiet na rozgrywkę. Cała ramka ma najwyżej 19 znaków (limit `radio.sendString`, dłuższy tekst radio obcina). Gra składa ją w jednej funkcji (`ramka` w `microbit/main.ts`) i sprawdza przed wysłaniem; złej ramki nie wysyła.
 
 | Pole | Typ | Opis |
 | --- | --- | --- |
 | `ID` | tekst | nasz identyfikator w bramce prowadzącego: `19`. Niepusty, tylko widoczne znaki ASCII, bez `\|`, spacji i końców linii |
 | `WYNIK` | liczba całkowita | zapisana cyframi (ujemna z `-`, np. `-5`); gra wysyła 0–99999, bo tyle przyjmuje API |
-
-Nick wybrany w grze jest na razie tylko na ekranie micro:bita, w ramce go nie ma.
+| `NICK` | tekst | 3 wielkie litery wybrane po grze; bramka przekazuje go do API jako `additionalData` |
 
 ### 2. Żądanie zapisu (powstaje w bramce)
 
 `POST /api/scores`, klucz w nagłówku `Authorize: <klucz>` (tak w arkuszu bramki; przechodzi też `Authorize: Bearer <klucz>`), albo w `Authorization: Bearer <klucz>`, `X-API-Key` lub `?key=` w adresie. Bez klucza albo ze złym kluczem: `401`.
 
 ```json
-{ "id": "ABC", "wynik": 123 }
+{ "id": "19", "wynik": 123, "additionalData": "ABC" }
 ```
 
 | Pole | Typ | Opis |
 | --- | --- | --- |
-| `id` | tekst | identyfikator gracza (nick), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych znaków (emoji, także złożone, są w porządku) |
+| `id` | tekst | nasz identyfikator w bramce (`19`); nickiem jest tylko wtedy, gdy nie ma `additionalData` |
+| `additionalData` | tekst | nick gracza (trzeci element ramki), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych znaków (emoji, także złożone, są w porządku) |
 | `wynik` | liczba całkowita | 0–99999, może przyjść jako tekst z samych cyfr (`"123"`) |
 
 ### 3. ScoreDto (powstaje w API po walidacji)
 
 | Pole | Typ | Skąd |
 | --- | --- | --- |
-| `playerId` | string | z pola `id`: bez spacji na brzegach, w postaci NFC, każda grupa spacji (także twardych) zamieniona na jedną zwykłą |
+| `playerId` | string | z pola `additionalData` (bez niego albo gdy jest puste: z `id`): bez spacji na brzegach, w postaci NFC, każda grupa spacji (także twardych) zamieniona na jedną zwykłą |
 | `score` | number | z pola `wynik` |
 
 ### 4. Wiersz tabeli `scores` (powstaje w bazie)
