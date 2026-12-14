@@ -8,14 +8,14 @@
 // Potrząśnięcie = Garbage Collector: raz na grę czyści z ekranu wszystkie kości.
 // Po grze wybierasz nick z 3 liter (przed każdą literą jej numer, A/B zmienia literę, A+B zatwierdza),
 // a wynik leci radiem do bramki prowadzącego, która wysyła go do naszego API.
-// Ramka radiowa to ID|WYNIK|NICK, np. 19|123|ABC (opis przy ramka()).
+// Ramka radiowa to ID|WYNIK|NICK, np. 40|123|ABC (opis przy ramka()).
 
 let gracz: game.LedSprite = null
 let pocisk: game.LedSprite = null
 
-// Radio według bramki prowadzącego: grupa 67 i nasz identyfikator 19 z arkusza bramki
+// Radio według bramki prowadzącego: grupa 67 i nasz identyfikator 40 z arkusza bramki
 let GRUPA_RADIA = 67
-let ID_API = "19"
+let ID_API = "40"
 // Najdłuższy tekst, który radio.sendString wysyła w jednym pakiecie (dłuższy obcina)
 let MAX_RAMKI = 19
 
@@ -383,7 +383,7 @@ function nickJakoTekst() {
     return "" + LITERY.charAt(nick[0]) + LITERY.charAt(nick[1]) + LITERY.charAt(nick[2])
 }
 
-// Ramka radiowa ID|WYNIK|NICK, np. 19|123|ABC: jeden pakiet na rozgrywkę, najwyżej 19 znaków.
+// Ramka radiowa ID|WYNIK|NICK, np. 40|123|ABC: jeden pakiet na rozgrywkę, najwyżej 19 znaków.
 // Bramka prowadzącego przekazuje do API id i wynik, a trzeci element jako additionalData.
 // Zwraca "" (nie wysyłać), gdy ramka byłaby zła:
 // - id albo nick puste albo ze znakiem spoza widocznych znaków ASCII (kody 33-126) albo z "|"

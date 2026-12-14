@@ -69,14 +69,14 @@ describe("POST /api/scores (zapis wyniku od bramki)", () => {
   // Nagłówek Authorize z arkusza bramki prowadzącego
   it("klucz w nagłówku Authorize: 201 i wynik w bazie", async () => {
     vi.mocked(repo.save).mockResolvedValue(NOWY);
-    const res = await POST(post('{"id":"19","wynik":42}', { authorize: BRAMKA }));
+    const res = await POST(post('{"id":"40","wynik":42}', { authorize: BRAMKA }));
     expect(res.status).toBe(201);
-    expect(repo.save).toHaveBeenCalledWith({ playerId: "19", score: 42 });
+    expect(repo.save).toHaveBeenCalledWith({ playerId: "40", score: 42 });
   });
 
-  it("ramka 19|42|ABC od bramki: nick z additionalData", async () => {
+  it("ramka 40|42|ABC od bramki: nick z additionalData", async () => {
     vi.mocked(repo.save).mockResolvedValue(NOWY);
-    const res = await POST(post('{"id":"19","wynik":42,"additionalData":"ABC"}', { authorize: BRAMKA }));
+    const res = await POST(post('{"id":"40","wynik":42,"additionalData":"ABC"}', { authorize: BRAMKA }));
     expect(res.status).toBe(201);
     expect(repo.save).toHaveBeenCalledWith({ playerId: "ABC", score: 42 });
   });
@@ -87,7 +87,7 @@ describe("POST /api/scores (zapis wyniku od bramki)", () => {
     ["pusty Authorize", { authorize: "" }, "Brak klucza API"],
     ["bez klucza", {}, "Brak klucza API"],
   ])("Authorize: %s daje 401 i nic nie trafia do bazy", async (_opis, headers, blad) => {
-    const res = await POST(post('{"id":"19","wynik":42}', headers));
+    const res = await POST(post('{"id":"40","wynik":42}', headers));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: blad });
     expect(repo.save).not.toHaveBeenCalled();

@@ -618,7 +618,7 @@
             <mxPoint x="510" y="480" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="7fzathTWYOvZc4DAmRiQ-28" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Ramka radiowa gry: ID|WYNIK|NICK, np. 19|123|ABC (grupa 67, max 19 znaków). Bramka zamienia ją na POST { id, wynik, additionalData } z kluczem API w nagłówku Authorize." vertex="1">
+        <mxCell id="7fzathTWYOvZc4DAmRiQ-28" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Ramka radiowa gry: ID|WYNIK|NICK, np. 40|123|ABC (grupa 67, max 19 znaków). Bramka zamienia ją na POST { id, wynik, additionalData } z kluczem API w nagłówku Authorize." vertex="1">
           <mxGeometry height="170" width="120" x="50" y="475" as="geometry" />
         </mxCell>
         <mxCell id="7fzathTWYOvZc4DAmRiQ-29" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="id i timestamp nadaje baza przy zapisie: DEFAULT gen_random_uuid() i DEFAULT now(). Micro:bit nie ma zegara ani generatora UUID." vertex="1">

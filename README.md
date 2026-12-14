@@ -17,10 +17,10 @@ Bramkę robi prowadzący: odbiera wynik przez radio i wysyła go do naszego API.
 
 ## API
 
-`POST /api/scores` zapisuje wynik. Body w formacie bramki (z ramki `19|50|ABC`):
+`POST /api/scores` zapisuje wynik. Body w formacie bramki (z ramki `40|50|ABC`):
 
 ```json
-{ "id": "19", "wynik": 50, "additionalData": "ABC" }
+{ "id": "40", "wynik": 50, "additionalData": "ABC" }
 ```
 
 Nick bierzemy z `additionalData` (trzeci element ramki, który bramka przekazuje dalej). Bez niego albo z pustym nickiem jest `id`, jak w pierwszej wersji bramki (`{ "id": "ABC", "wynik": 50 }`).
@@ -141,5 +141,5 @@ npm test
 
 - [x] API + baza
 - [x] strona z rankingiem
-- [x] gra w MakeCode (radio potwierdzone przez prowadzącego: grupa 67, ramka `19|wynik|nick`)
+- [x] gra w MakeCode (radio potwierdzone przez prowadzącego: grupa 67, ramka `40|wynik|nick`)
 - [ ] wyświetlacz fizyczny

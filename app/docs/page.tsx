@@ -20,10 +20,10 @@ export default function Docs() {
       <h2 className="sekcja">POST /api/scores</h2>
       <p>Zapisuje wynik. Body (JSON):</p>
       <pre>
-        {`{ "id": "19", "wynik": 50, "additionalData": "ABC" }`}
+        {`{ "id": "40", "wynik": 50, "additionalData": "ABC" }`}
       </pre>
       <p>
-        Bramka składa je z ramki radiowej <code>19|50|ABC</code>: <code>id</code> to nasz identyfikator w bramce,
+        Bramka składa je z ramki radiowej <code>40|50|ABC</code>: <code>id</code> to nasz identyfikator w bramce,
         a trzeci element (nick gracza) przychodzi jako <code>additionalData</code>. Bez <code>additionalData</code>{" "}
         albo gdy jest puste, nickiem jest <code>id</code> (np. <code>{`{ "id": "ABC", "wynik": 50 }`}</code>).
       </p>

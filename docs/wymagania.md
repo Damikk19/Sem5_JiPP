@@ -21,7 +21,7 @@ System rankingu gry RAM INVADERS na micro:bicie. Dokument uzupełnia diagram C4 
 | WF-04 | Raz na grę gracz może potrząsnąć micro:bitem, żeby usunąć wszystkie kości z ekranu (Garbage Collector). |
 | WF-05 | Każda zestrzelona kość przyspiesza grę. Przeciętna partia trwa około minuty. |
 | WF-06 | Po grze gracz wybiera nick z 3 liter: przed każdą literą widać jej numer (1–3), A/B zmienia literę, A+B ją zatwierdza. Nick zostaje na następną grę. Napisy po przegranej (OUT OF MEMORY i wynik) można pominąć przyciskiem. |
-| WF-07 | Po zatwierdzeniu nicku micro:bit wysyła wynik radiem do bramki (grupa 67) dokładnie raz na rozgrywkę, jedną ramką `ID\|WYNIK\|NICK` (np. `19\|123\|ABC`, opis niżej w strukturach danych), i pokazuje nick z wynikiem. Ramkę sprawdza przed wysłaniem: przy pustym albo złym `ID` lub nicku, niecałkowitym wyniku albo ramce dłuższej niż 19 znaków nic nie wysyła i pokazuje krzyżyk. |
+| WF-07 | Po zatwierdzeniu nicku micro:bit wysyła wynik radiem do bramki (grupa 67) dokładnie raz na rozgrywkę, jedną ramką `ID\|WYNIK\|NICK` (np. `40\|123\|ABC`, opis niżej w strukturach danych), i pokazuje nick z wynikiem. Ramkę sprawdza przed wysłaniem: przy pustym albo złym `ID` lub nicku, niecałkowitym wyniku albo ramce dłuższej niż 19 znaków nic nie wysyła i pokazuje krzyżyk. |
 
 ### API
 
@@ -76,11 +76,11 @@ System rankingu gry RAM INVADERS na micro:bicie. Dokument uzupełnia diagram C4 
 
 ### 1. Ramka radiowa (powstaje na micro:bicie)
 
-Tekst `ID|WYNIK|NICK`, np. `19|123|ABC`, wysyłany w grupie radiowej 67 przez `radio.sendString`, jeden pakiet na rozgrywkę. Cała ramka ma najwyżej 19 znaków (limit `radio.sendString`, dłuższy tekst radio obcina). Gra składa ją w jednej funkcji (`ramka` w `microbit/main.ts`) i sprawdza przed wysłaniem; złej ramki nie wysyła.
+Tekst `ID|WYNIK|NICK`, np. `40|123|ABC`, wysyłany w grupie radiowej 67 przez `radio.sendString`, jeden pakiet na rozgrywkę. Cała ramka ma najwyżej 19 znaków (limit `radio.sendString`, dłuższy tekst radio obcina). Gra składa ją w jednej funkcji (`ramka` w `microbit/main.ts`) i sprawdza przed wysłaniem; złej ramki nie wysyła.
 
 | Pole | Typ | Opis |
 | --- | --- | --- |
-| `ID` | tekst | nasz identyfikator w bramce prowadzącego: `19`. Niepusty, tylko widoczne znaki ASCII, bez `\|`, spacji i końców linii |
+| `ID` | tekst | nasz identyfikator w bramce prowadzącego: `40`. Niepusty, tylko widoczne znaki ASCII, bez `\|`, spacji i końców linii |
 | `WYNIK` | liczba całkowita | zapisana cyframi (ujemna z `-`, np. `-5`); gra wysyła 0–99999, bo tyle przyjmuje API |
 | `NICK` | tekst | 3 wielkie litery wybrane po grze; bramka przekazuje go do API jako `additionalData` |
 
@@ -89,12 +89,12 @@ Tekst `ID|WYNIK|NICK`, np. `19|123|ABC`, wysyłany w grupie radiowej 67 przez `r
 `POST /api/scores`, klucz w nagłówku `Authorize: <klucz>` (tak w arkuszu bramki; przechodzi też `Authorize: Bearer <klucz>`), albo w `Authorization: Bearer <klucz>`, `X-API-Key` lub `?key=` w adresie. Bez klucza albo ze złym kluczem: `401`.
 
 ```json
-{ "id": "19", "wynik": 123, "additionalData": "ABC" }
+{ "id": "40", "wynik": 123, "additionalData": "ABC" }
 ```
 
 | Pole | Typ | Opis |
 | --- | --- | --- |
-| `id` | tekst | nasz identyfikator w bramce (`19`); nickiem jest tylko wtedy, gdy nie ma `additionalData` |
+| `id` | tekst | nasz identyfikator w bramce (`40`); nickiem jest tylko wtedy, gdy nie ma `additionalData` |
 | `additionalData` | tekst (albo liczba) | nick gracza (trzeci element ramki), 1–32 znaki, bez znaków sterujących i zmieniających kierunek tekstu, z co najmniej jednym widocznym znakiem i bez niewidocznych znaków (emoji, także złożone, są w porządku) |
 | `wynik` | liczba całkowita | 0–99999, może przyjść jako tekst z samych cyfr (`"123"`) |
 
