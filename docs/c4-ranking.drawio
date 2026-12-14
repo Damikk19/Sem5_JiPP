@@ -262,7 +262,7 @@
             <mxGeometry height="580" width="830" x="10" y="470" as="geometry" />
           </mxCell>
         </object>
-        <object placeholders="1" c4Type="Relationship" c4Technology="radio micro:bit, grupa 67, max 19 znaków" c4Description="Wysyła ramkę z wynikiem: ID|WYNIK|NICK" label="&lt;div style=&quot;text-align: left&quot;&gt;&lt;div style=&quot;text-align: center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align: center&quot;&gt;[%c4Technology%]&lt;/div&gt;&lt;/div&gt;" id="Yph0b-RfCueSuZv3r79v-23">
+        <object placeholders="1" c4Type="Relationship" c4Technology="radio micro:bit, grupa 67, max 19 znaków" c4Description="Wysyła ramkę: ID|WYNIK|NICK" label="&lt;div style=&quot;text-align: left&quot;&gt;&lt;div style=&quot;text-align: center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align: center&quot;&gt;[%c4Technology%]&lt;/div&gt;&lt;/div&gt;" id="Yph0b-RfCueSuZv3r79v-23">
           <mxCell edge="1" parent="1" source="Yph0b-RfCueSuZv3r79v-17" style="endArrow=blockThin;html=1;fontSize=10;fontColor=#404040;strokeWidth=1;endFill=1;strokeColor=#828282;elbow=vertical;metaEdit=1;endSize=14;startSize=14;jumpStyle=arc;jumpSize=16;rounded=0;edgeStyle=orthogonalEdgeStyle;defaultLabelBackgroundColor=page;" target="Yph0b-RfCueSuZv3r79v-2">
             <mxGeometry relative="1" width="240" x="0.5385" as="geometry">
               <mxPoint x="490" y="640" as="sourcePoint" />
@@ -461,7 +461,7 @@
             <mxRectangle height="30" width="180" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <object placeholders="1" c4Type="Relationship" c4Technology="JSON { id, wynik, additionalData } + klucz API" c4Description="Przekazuje wynik: POST /api/scores" label="&lt;div style=&quot;text-align: left&quot;&gt;&lt;div style=&quot;text-align: center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align: center&quot;&gt;[%c4Technology%]&lt;/div&gt;&lt;/div&gt;" id="FjcyVrIcdgKLVUOeSSt0-24">
+        <object placeholders="1" c4Type="Relationship" c4Technology="JSON + klucz API" c4Description="Przekazuje wynik: POST /api/scores" label="&lt;div style=&quot;text-align: left&quot;&gt;&lt;div style=&quot;text-align: center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align: center&quot;&gt;[%c4Technology%]&lt;/div&gt;&lt;/div&gt;" id="FjcyVrIcdgKLVUOeSSt0-24">
           <mxCell edge="1" parent="1" source="FjcyVrIcdgKLVUOeSSt0-1" style="endArrow=blockThin;html=1;fontSize=10;fontColor=#404040;strokeWidth=1;endFill=1;strokeColor=#828282;elbow=vertical;metaEdit=1;endSize=14;startSize=14;jumpStyle=arc;jumpSize=16;rounded=0;edgeStyle=orthogonalEdgeStyle;defaultLabelBackgroundColor=page;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;" target="FjcyVrIcdgKLVUOeSSt0-19">
             <mxGeometry relative="1" width="240" as="geometry">
               <mxPoint x="350" y="570" as="sourcePoint" />
@@ -619,7 +619,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="7fzathTWYOvZc4DAmRiQ-28" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="Ramka radiowa gry: ID|WYNIK|NICK, np. 40|123|ABC (grupa 67, max 19 znaków). Bramka zamienia ją na POST { id, wynik, additionalData } z kluczem API w nagłówku Authorize." vertex="1">
-          <mxGeometry height="170" width="120" x="50" y="475" as="geometry" />
+          <mxGeometry height="210" width="120" x="50" y="475" as="geometry" />
         </mxCell>
         <mxCell id="7fzathTWYOvZc4DAmRiQ-29" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;" value="id i timestamp nadaje baza przy zapisie: DEFAULT gen_random_uuid() i DEFAULT now(). Micro:bit nie ma zegara ani generatora UUID." vertex="1">
           <mxGeometry height="163" width="130" x="711" y="478.5" as="geometry" />
